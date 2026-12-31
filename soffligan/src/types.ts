@@ -42,6 +42,8 @@ export interface Game<S extends Base = any> {
   id: string;
   name: string;
   blurb: string;
+  /** Känt spel som spelsättet påminner om. */
+  like?: string;
   /** Var spelet hör hemma i spellistan. */
   cat?: 'kort' | 'fest' | 'brade';
   /** Bara för människor, bottar får inte plats. */

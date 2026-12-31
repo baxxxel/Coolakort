@@ -149,7 +149,7 @@ const Rules = ({ g, drink, close }: { g: (typeof GAMES)[number]; drink: boolean;
   <div class="sheet regler" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) close(); }}>
     <div class="inner">
       <div class="sheethead"><h2>{g.name}</h2><button class="menu" onClick={close}>Stäng</button></div>
-      <Say>{g.blurb} {g.min === g.max ? `${g.min}` : `${g.min}–${g.max}`} spelare{g.people ? ', utan bottar' : ''}.</Say>
+      {g.like && <Say>Påminner om {g.like}.</Say>}<Say>{g.blurb} {g.min === g.max ? `${g.min}` : `${g.min}–${g.max}`} spelare{g.people ? ', utan bottar' : ''}.</Say>
       <div class="bilder"><figure><img src={`/spela/bilder/${g.id}-tv.webp`} width="640" height="360" alt={`${g.name} på TV:n`} loading="lazy" /><figcaption>På TV:n</figcaption></figure><figure><img src={`/spela/bilder/${g.id}-mobil.webp`} width="300" height="610" alt={`${g.name} på mobilen`} loading="lazy" /><figcaption>På mobilen</figcaption></figure></div>
       <ol>{g.rules.map((r) => <li key={r}>{r}</li>)}</ol>
       {drink && <><b>Dricklek</b><ul>{g.drinkRules.map((r) => <li key={r}>{r}</li>)}</ul></>}
@@ -162,8 +162,8 @@ function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host:
   return (
     <>
       <h2 class="title">{host ? 'Välj spel' : g.name}</h2>
-      {host ? <>{CATS.map(([c, l]) => <div key={c}><h3 class="cat">{l}</h3><div class="games">{GAMES.filter((x) => x.cat === c).map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div></div>)}</> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
-      <Say>{g.blurb}</Say>
+      {host ? <>{CATS.map(([c, l]) => <div key={c}><h3 class="cat">{l}</h3><div class="games">{GAMES.filter((x) => x.cat === c).map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}{x.like && <span>som {x.like}</span>}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div></div>)}</> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
+      <Say>{g.blurb}{g.like && ` Påminner om ${g.like}.`}</Say>
       <Btn kind="quiet" onClick={() => setRules(true)}>Regler och bilder</Btn>
       {rules && <Rules g={g} drink={room.drink.on} close={() => setRules(false)} />}
       {host && <Options room={room} send={send} g={g} />}
