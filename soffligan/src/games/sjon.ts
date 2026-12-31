@@ -36,6 +36,7 @@ export const sjon: Game<S> = {
   rules: ['Välj en valör du har på handen och fråga en spelare. Har spelaren några får du alla och frågar igen.', 'Annars finns de i sjön: du drar ett kort och turen går vidare.', 'Fyrtal läggs ner direkt. Flest fyrtal vinner.'],
   drinkRules: ['Lämnar ifrån dig kort: 1 klunk', 'Fyrtal: dela ut 2 klunkar'],
   options: [{ id: 'again', label: 'Drar du kortet du frågade efter', choices: [['no', 'Turen går vidare'], ['yes', 'Fråga igen']], def: 'no' }],
+  live: { again: (s, v) => { s.again = v === 'yes'; } },
   init(pids, o, ctx) {
     const d = shuffle(deck52(), ctx.rng), n = pids.length < 4 ? 7 : 5;
     const s: S = { pids, phase: 'ask', hands: fromPids(pids, () => sortCards(d.splice(0, n))), lake: d, quads: fromPids(pids, () => []), turn: pick(pids, ctx.rng), again: o.again === 'yes', known: [] };

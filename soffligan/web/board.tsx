@@ -37,7 +37,7 @@ function keepAwake() {
 }
 
 function App() {
-  const [code, setCode] = useState<string | null>(() => { const k = new URLSearchParams(location.search).get('k')?.toUpperCase(); return k && /^[A-Z]{4}$/.test(k) ? k : store.get('board'); }), [err, setErr] = useState(false), s = useScale();
+  const [code, setCode] = useState<string | null>(() => { const k = new URLSearchParams(location.search).get('k')?.toUpperCase(); return new URLSearchParams(location.search).has('ny') ? null : k && /^[A-Z]{4}$/.test(k) ? k : store.get('board'); }), [err, setErr] = useState(false), s = useScale();
   const fresh = async () => { try { const c = await newRoomCode(); store.set('board', c); setErr(false); setCode(c); } catch { setErr(true); setTimeout(fresh, 4000); } };
   useEffect(() => { if (!code && connected) fresh(); }, [code]);
   useEffect(() => {

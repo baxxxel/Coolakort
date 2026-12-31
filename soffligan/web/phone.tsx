@@ -5,6 +5,7 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COLORS, BOT_LV, LEVELS, MUSIC, View } from '../src/core';
 import { GAMES, byId } from '../src/games';
+import { Standings } from './standings';
 import { UI } from './games';
 import { connected, newRoomCode, store, useRoom } from './net';
 import { Actions, Btn, Dot, P, Say, Scores, cx, plural, sides } from './ui';
@@ -61,6 +62,7 @@ function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
   useEffect(() => { if (status === 'gone') exit(`Rummet ${code} finns inte. Kolla koden på TV:n.`); if (status === 'left') exit('Du har lämnat rummet.'); }, [status]);
 
   const me = room?.you ?? '', g = room?.game, myTurn = !!g?.waiting.includes(me);
+  const [stand, setStand] = useState(false);
   useEffect(() => { if (myTurn) navigator.vibrate?.(60); }, [myTurn, g?.key]);
   // Håll skärmen tänd under spelet.
   useEffect(() => {
@@ -74,10 +76,11 @@ function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
   const mine = P(room, me), host = !room.host || room.host === me;
   return (
     <>
-      <header class="bar"><Dot p={mine} size={30} /><b>{mine.name}</b>{room.drink.on && <span class="sips">{mine.dry ? 'Alkoholfritt' : plural(mine.sips, 'klunk', 'klunkar')}</span>}{host && <button class={cx('menu', 'mute', room.sound.mute && 'off')} aria-pressed={!!room.sound.mute} aria-label={room.sound.mute ? 'Slå på ljudet på TV:n' : 'Tysta TV:n'} onClick={() => send({ t: 'sound', mute: !room.sound.mute })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{room.sound.mute ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12" />}</svg></button>}<button class="menu" onClick={() => setMenu(true)}>Meny</button></header>
+      <header class="bar"><Dot p={mine} size={30} /><b>{mine.name}</b>{room.drink.on && <span class="sips">{mine.dry ? 'Alkoholfritt' : plural(mine.sips, 'klunk', 'klunkar')}</span>}{host && <button class={cx('menu', 'mute', room.sound.mute && 'off')} aria-pressed={!!room.sound.mute} aria-label={room.sound.mute ? 'Slå på ljudet på TV:n' : 'Tysta TV:n'} onClick={() => send({ t: 'sound', mute: !room.sound.mute })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{room.sound.mute ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12" />}</svg></button>}{g && <button class="menu mute" aria-label="Ställning" onClick={() => setStand(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 21V14H8.8V21M8.8 21V7H15.2V21M15.2 21V11H21.5V21M1 21H23" /></svg></button>}<button class="menu" onClick={() => setMenu(true)}>Meny</button></header>
       {status !== 'open' && <div class="offline">Tappade kontakten, ansluter igen</div>}
       {!room.hostOnline && !host && <div class="offline">{P(room, room.host!).name} bestämmer men är borta. <button onClick={() => send({ t: 'host', pid: null })}>Låt alla bestämma</button></div>}
       <main class={cx('game', g && 'g-' + g.id)}>{g ? <Playing room={room} me={me} send={send} host={host} myTurn={myTurn} /> : <Lobby room={room} send={send} host={host} />}</main>
+      {stand && <Standings room={room} close={() => setStand(false)} />}
       {menu && <Menu room={room} me={me} host={host} send={send} close={() => setMenu(false)} />}
       <Drinks room={room} me={me} send={send} />
       {toast && <div class="toast" role="alert">{toast}</div>}
@@ -131,6 +134,8 @@ const BotSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => {
   );
 };
 
+const Options = ({ room, send, g, only }: { room: View; send: (m: any) => void; g: (typeof GAMES)[number]; only?: string[] }) => <>{g.options.filter((o) => !only || only.includes(o.id)).map((o) => <div class="opt" key={g.id + o.id}><span>{o.label}</span><div class={o.choices.length > 4 ? 'nums three' : 'seg'}>{o.choices.map(([k, l]) => <button key={k} class={cx(o.choices.length > 4 && 'chipb', room.opts[o.id] === k && 'on')} onClick={() => send({ t: 'opt', k: o.id, v: k })}>{l}</button>)}</div></div>)}</>;
+
 /** Vem som får välja spel och ändra regler: alla, eller en utvald. */
 const Control = ({ room, send, host }: { room: View; send: (m: any) => void; host: boolean }) => (
   <div class="opt"><span>{host ? 'Vem får välja spel och ändra regler?' : `${P(room, room.host!).name} väljer spel och regler`}</span>
@@ -145,7 +150,7 @@ function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host:
       <h2 class="title">{host ? 'Välj spel' : g.name}</h2>
       {host ? <div class="games">{GAMES.map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
       <Say>{g.blurb}</Say>
-      {host && g.options.map((o) => <div class="opt" key={g.id + o.id}><span>{o.label}</span><div class={o.choices.length > 5 ? 'nums three' : 'seg'}>{o.choices.map(([k, l]) => <button key={k} class={cx(o.choices.length > 5 && 'chipb', room.opts[o.id] === k && 'on')} onClick={() => send({ t: 'opt', k: o.id, v: k })}>{l}</button>)}</div></div>)}
+      {host && <Options room={room} send={send} g={g} />}
       <div class="opt"><span>{host && here.length > g.min ? 'Med i spelet, tryck för att ändra' : 'I rummet'}</span>
         <div class="chips">{here.map((p) => <button key={p.id} disabled={!host} class={cx('chipb', seats.includes(p.id) && 'on', !p.on && 'off')} onClick={() => send({ t: 'seat', pid: p.id })}><Dot p={p} size={24} />{p.name}{p.wins > 0 && <em>{p.wins} ★</em>}</button>)}</div></div>
       {host && <Control room={room} send={send} host={host} />}
@@ -160,11 +165,13 @@ function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host:
 }
 
 function Menu({ room, me, host, send, close }: { room: View; me: string; host: boolean; send: (m: any) => void; close: () => void }) {
-  const g = room.game && byId[room.game.id], mine = P(room, me), [name, setName] = useState(mine.name);
+  const g = room.game && byId[room.game.id], mine = P(room, me), [name, setName] = useState(mine.name), [sure, setSure] = useState(false), live = g && !room.game!.v.over ? Object.keys(g.live ?? {}) : [];
   return (
     <div class="sheet" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="inner">
         <div class="sheethead"><h2>Rum {room.code}</h2><button class="menu" onClick={close}>Stäng</button></div>
+        {host && g && (sure ? <div class="vote"><span>Spelet avslutas för alla i rummet.</span><div class="row3"><Btn kind="quiet" onClick={() => setSure(false)}>Ångra</Btn><Btn kind="main" onClick={() => { send({ t: 'end' }); close(); }}>Ja, avsluta</Btn></div></div> : <Btn onClick={() => setSure(true)}>Avsluta spelet</Btn>)}
+        {host && live.length > 0 && <Options room={room} send={send} g={g!} only={live} />}
         <Control room={room} send={send} host={host} />
         {host && <DrinkSwitch room={room} send={send} />}
         {host && <BotSwitch room={room} send={send} />}
@@ -181,7 +188,7 @@ function Menu({ room, me, host, send, close }: { room: View; me: string; host: b
           <span>Ditt namn och din färg</span><div class="row3"><input value={name} maxLength={14} aria-label="Ditt namn" onInput={(e) => setName((e.target as HTMLInputElement).value)} /><button class="btn">Spara</button></div>
           <Swatches color={mine.color} taken={room.players.filter((p) => p.id !== me).map((p) => p.color)} set={(c) => { store.set('color', c); send({ t: 'me', color: c }); }} />
         </form>
-        <div class="row3">{host && g && <Btn kind="quiet" onClick={() => { send({ t: 'end' }); close(); }}>Avsluta spelet</Btn>}<Btn kind="quiet" onClick={() => send({ t: 'leave' })}>Lämna rummet</Btn></div>
+        <div class="row3"><Btn kind="quiet" onClick={() => send({ t: 'leave' })}>Lämna rummet</Btn></div>
       </div>
     </div>
   );

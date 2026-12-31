@@ -47,6 +47,7 @@ export const sista: Game<S> = {
     { id: 'rounds', label: 'Rundor', choices: [[1, '1'], [3, '3'], [5, '5']], def: 1 },
     { id: 'stack', label: 'Stapla plus-kort', choices: [['no', 'Nej'], ['yes', 'Ja']], def: 'no' },
   ],
+  live: { rounds: (s, v) => { s.rounds = v; }, stack: (s, v) => { s.stack = v === 'yes'; } },
   init(pids, o, ctx) {
     const s = { pids, scores: fromPids(pids, () => 0), round: 1, rounds: +o.rounds, stack: o.stack === 'yes', starter: pick(pids, ctx.rng) } as unknown as S;
     deal(s, ctx.rng);

@@ -14,6 +14,8 @@ interface S extends Base {
   hands: Record<string, Card[]>; trick: { pid: string; c: Card }[]; trickWinner?: string;
   /** Kort som togs bort för att alla ska få lika många. I sjuan läggs de ut av sig själva när de passar. */
   aside: Card[]; laid: Laid; seen: Card[]; queens: number;
+  /** De som röstat för att avsluta runda 2 när alla damer är tagna. */
+  votes: string[];
   gain: Record<string, number>; scores: Record<string, number>; sticks: Record<string, number>; history: { ri: number; gain: Record<string, number> }[];
 }
 const kind = (s: { ri: number }) => JULIA[s.ri % 5].id;
@@ -32,7 +34,7 @@ const points = (k: string, t: S['trick'], last: boolean) => (k === 'stick' ? 1 :
 function deal(s: S, rng: Rng) {
   const n = s.pids.length, out = ['K2', 'R2', 'S2', 'H2'].slice(0, 52 % n), d = shuffle(deck52().filter((c) => !out.includes(c)), rng);
   s.aside = out; for (const p of s.pids) s.hands[p] = sortCards(d.splice(0, Math.floor(52 / n)));
-  s.trick = []; s.trickWinner = undefined; s.laid = { S: null, H: null, K: null, R: null }; s.seen = []; s.queens = 0;
+  s.trick = []; s.trickWinner = undefined; s.laid = { S: null, H: null, K: null, R: null }; s.seen = []; s.queens = 0; s.votes = [];
   s.gain = fromPids(s.pids, () => 0); s.sticks = fromPids(s.pids, () => 0); s.phase = 'play'; s.wake = undefined; s.last = undefined;
   s.turn = kind(s) === 'sjuan' ? s.pids.find((p) => s.hands[p].includes('H7'))! : after(s.pids, s.dealer);
 }
@@ -53,7 +55,7 @@ export const julia: Game<S> = {
   blurb: 'Fem rundor med olika regler. Lägst poäng vinner.',
   rules: [
     'Alla får lika många kort. Går det inte jämnt ut läggs klöver 2, och vid behov fler tvåor, utanför leken.',
-    'Runda 1, inte ta stick: +1 poäng per stick. Runda 2, inte ta damer: +3 per dam.',
+    'Runda 1, inte ta stick: +1 poäng per stick. Runda 2, inte ta damer: +3 per dam. När alla damer är tagna kan fler än hälften rösta för att avsluta rundan.',
     'Runda 3: klöver kung ger +6 och sista sticket +6. Runda 4, ta stick: −1 poäng per stick.',
     'I stickrundorna måste du följa färg om du kan. Högsta kortet i färgen tar sticket och ess är högst.',
     'Runda 5, sjuan: hjärter sju börjar. Alla sjuor läggs i mitten och byggs uppåt till kung och neråt till ess, ett kort per tur.',
@@ -61,6 +63,7 @@ export const julia: Game<S> = {
   ],
   drinkRules: ['Tar en dam: 1 klunk', 'Klöver kung eller sista sticket i runda 3: 2 klunkar', 'Kan inte lägga i sjuan: 1 klunk', 'Lägst i rundan: dela ut 1 klunk'],
   options: [{ id: 'laps', label: 'Längd', choices: [[1, 'Ett varv, 5 rundor'], [2, 'Två varv']], def: 1 }],
+  live: { laps: (s, v) => { s.laps = v; } },
   init(pids, o, ctx) {
     const s = { pids, ri: 0, laps: +o.laps, dealer: pick(pids, ctx.rng), hands: {}, scores: fromPids(pids, () => 0), history: [] } as unknown as S;
     deal(s, ctx.rng);
@@ -73,6 +76,14 @@ export const julia: Game<S> = {
   waiting: (s) => (s.phase === 'play' ? [s.turn] : []),
   act(s, pid, a, ctx) {
     if (a.t === 'next') { must(s.phase === 'roundEnd'); return this.tick!(s, ctx); }
+    if (a.t === 'end') {
+      must(kind(s) === 'damer' && s.queens === 4 && (s.phase === 'play' || s.phase === 'trick'));
+      if (!s.votes.includes(pid)) s.votes.push(pid);
+      // Fler än hälften av människorna räcker. Bottar röstar inte.
+      const all = s.pids.filter((p) => ctx.human?.(p) ?? true);
+      if (s.votes.filter((p) => all.includes(p)).length * 2 > all.length) { s.trick = []; s.wake = undefined; endRound(s, ctx); }
+      return;
+    }
     must(a.t === 'play' && s.phase === 'play' && s.turn === pid, 'Vänta på din tur');
     must(s.hands[pid].includes(a.c), 'Välj ett kort');
     const sju = kind(s) === 'sjuan';
@@ -102,8 +113,7 @@ export const julia: Game<S> = {
     }
     if (s.phase === 'trick') {
       s.trick = [];
-      // När alla damer är tagna kan inget mer hända i runda 2.
-      if (!s.hands[s.pids[0]].length || (kind(s) === 'damer' && s.queens === 4)) return endRound(s, ctx);
+      if (!s.hands[s.pids[0]].length) return endRound(s, ctx);
       s.phase = 'play'; s.turn = s.trickWinner!; return;
     }
     if (s.phase === 'roundEnd') { s.ri++; s.dealer = after(s.pids, s.dealer); deal(s, ctx.rng); }

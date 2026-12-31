@@ -49,7 +49,7 @@ input::placeholder{color:var(--tx3)}
 #s-game{padding-bottom:5rem}
 .topbar{display:flex;align-items:center;gap:10px;padding:.85rem 1rem .7rem;border-bottom:1px solid var(--b1);position:sticky;top:0;background:var(--bg);z-index:30}
 .topbar-title{font-family:Shrikhand,Georgia,serif;font-size:22px;color:var(--gold);flex:1}
-.lim-pill{font-size:13px;color:var(--tx3);background:var(--s2);padding:4px 10px;border-radius:99px;border:1px solid var(--b1);white-space:nowrap}
+.lim-pill{font-family:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:36px;font-size:13px;color:var(--tx3);background:var(--s2);padding:4px 10px;border-radius:99px;border:1px solid var(--b1);white-space:nowrap}
 .btn-end-game{background:none;border:1px solid rgba(224,92,92,.4);color:var(--red);border-radius:var(--rs);padding:7px 12px;font-family:'Familjen Grotesk',sans-serif;font-size:13px;font-weight:500;cursor:pointer}
 .topbar-home{color:var(--tx2);font-size:20px;text-decoration:none;line-height:1;padding:4px 8px 4px 0;transition:color .15s}
 .topbar-home:hover{color:var(--gold)}
@@ -314,7 +314,7 @@ input::placeholder{color:#8A7660}
   <div class="topbar">
     <a href="poang.html" class="topbar-home" title="Hem">&#8592;</a>
     <span class="topbar-title">Kille</span>
-    <span class="lim-pill" id="lim-pill"></span>
+    <button type="button" class="lim-pill" id="lim-pill" aria-label="Ändra maxpoäng" onclick="openLim()"></button>
     <button class="btn-end-game" onclick="openDlg('d-endconf')">Avsluta</button>
   </div>
   <div class="tbl-outer">
@@ -376,6 +376,19 @@ input::placeholder{color:#8A7660}
     <p style="margin-bottom:12px">Dessa spelare riskerar att förlora nästa runda:</p>
     <div class="warn-list" id="d-warn-list"></div>
     <div class="dlg-btns"><button class="btn-go" onclick="warnOk()">Förstått</button></div>
+  </div>
+</div>
+
+<!-- DIALOG: Ändra maxpoäng -->
+<div class="dlg-ov" id="d-lim">
+  <div class="dlg">
+    <h3>Ändra maxpoäng</h3>
+    <p style="margin-bottom:12px">Gäller från och med nästa gång en runda är ifylld.</p>
+    <input type="number" id="lim-new" min="1" max="9999" inputmode="numeric" aria-label="Ny maxpoäng" onkeydown="if(event.key==='Enter')saveLim()">
+    <div class="dlg-btns" style="margin-top:14px">
+      <button class="btn-no" onclick="closeDlg('d-lim')">Avbryt</button>
+      <button class="btn-go" onclick="saveLim()">Spara</button>
+    </div>
   </div>
 </div>
 
@@ -717,6 +730,16 @@ function doNextRound() {
 }
 
 function continuePlay() { closeDlg('d-loser'); doNextRound(); }
+
+/* ─ ÄNDRA MAXPOÄNG ─ */
+function openLim() { document.getElementById('lim-new').value = limit; openDlg('d-lim'); }
+function saveLim() {
+  const v = parseInt(document.getElementById('lim-new').value);
+  if (!v || v < 1) { alert('Ange ett giltigt maxpoäng.'); return; }
+  limit = v; closeDlg('d-lim');
+  document.getElementById('lim-pill').textContent = 'Max ' + limit + ' p';
+  renderGame();
+}
 
 /* ─ GIVE UP ─ */
 function openGU1(pid) {

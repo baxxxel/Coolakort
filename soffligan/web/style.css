@@ -163,9 +163,18 @@ details{color:var(--mint)}summary{font-weight:700;color:var(--paper);padding:8px
 /* ---------- Julia-sjuan ---------- */
 .jround{border-bottom:2px solid var(--line);padding-bottom:10px}.jround h2{font-size:27px;color:var(--mustard)}.jround p{color:var(--mint);margin-top:2px}
 .aside{display:flex;align-items:center;gap:8px;color:var(--mint);font-size:15px;line-height:1.15}
-.sju{display:grid;gap:5px}.sju div{display:grid;grid-template-columns:repeat(13,1fr);gap:2px}.sju span{aspect-ratio:.78;display:grid;place-items:center;border-radius:3px;background:#0000002b;font-size:13px;font-weight:700;color:#ffffff52}.sju span.in{background:#FFFCF3;color:#1B1512}.sju span.in.red{color:var(--r)}.sju span.mid7{box-shadow:inset 0 0 0 2px #ffffff40}
-.b-julia .aside{position:absolute;left:0;top:-6px;z-index:5;font-size:19px;gap:12px}.b-julia .jmid h3{font-size:44px;color:var(--mustard);max-width:520px}.b-julia .jmid p{font-size:23px;max-width:440px}
-.jsju{display:grid;grid-template-columns:1fr 330px;gap:36px;height:100%;align-items:center}.jsju .rows{display:grid;gap:8px;margin-top:22px}.jsju .rows div{display:grid;grid-template-columns:repeat(13,60px);gap:4px}.jsju .card{--w:60px}.jsju .gap{height:85px;border-radius:5px;background:#0000001f}.jsju .gap.next{background:none;border:3px dashed var(--mint)}.jsju .say{min-height:31px;margin-top:14px;color:var(--paper)}.jsju .scores .row{font-size:22px}.jsju .scores p{color:var(--mint);font-size:19px;margin:-4px 0 12px}
+/* Sjuorna på tvären i mitten, högarna ovanför och under */
+.sju{--w:46px;display:grid;grid-template-columns:repeat(4,1fr);justify-items:center}.farg{display:grid;justify-items:center;gap:calc(var(--w)*.13)}.sju .card{--w:inherit}
+.pilen{position:relative;width:var(--w);height:calc(var(--w)*1.42)}.pilen .card{position:relative}.pilen i{position:absolute;inset:0;border-radius:calc(var(--w)*.09);background:#FFFCF3;box-shadow:0 0 0 1px #00000038}
+.sjua{width:calc(var(--w)*1.42);height:var(--w);position:relative}.sjua>*{position:absolute;left:calc(var(--w)*.21);top:calc(var(--w)*-.21);transform:rotate(90deg)}
+.tom{width:var(--w);height:calc(var(--w)*1.42);border-radius:calc(var(--w)*.09);background:#0000001f}.sjua .tom{background:none;border:2px dashed #ffffff5c;display:grid;place-items:center;font-size:calc(var(--w)*.5);color:var(--mint)}
+.jtab{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}.jtab th{font-weight:600;color:var(--mint);text-align:right;padding:8px 0 8px 5px;font-size:13px;vertical-align:bottom}.jtab tbody th{color:var(--paper);text-align:left;font-size:16px;font-weight:700;padding-left:0;max-width:88px;overflow:hidden;text-overflow:ellipsis}.jtab td{text-align:right;padding:9px 0 9px 5px}.jtab tbody tr{border-top:2px solid var(--line)}.jtab tbody tr:last-child{border-bottom:2px solid var(--line)}.jtab .tot{font-weight:700;font-size:1.2em;color:var(--mustard)}.jtab .nu{color:var(--mustard)}
+.sheet .jtab th{color:#DCC7A8}.sheet .jtab tbody th{color:var(--paper)}.stand .scores .row span:not(.dot){color:#DCC7A8}.stand>b{margin-bottom:-10px}
+.vote{display:grid;gap:8px;font-weight:600}
+.jend{height:100%;max-width:1040px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:22px}.jend h3{font-size:44px;color:var(--mustard)}.jend .jtab{font-size:27px}.jend .jtab th{font-size:21px}.jend .jtab tbody th{font-size:27px;max-width:260px}.jend .jtab td{padding:7px 0}
+.jsju .sju{--w:112px}.jside{display:grid;gap:18px}
+.b-julia .area-x,.b-julia>.aside{position:absolute;left:0;top:-6px;z-index:5;font-size:19px;gap:12px}.b-julia .jmid h3{font-size:44px;color:var(--mustard);max-width:520px}.b-julia .jmid p{font-size:23px;max-width:440px}
+.jsju{display:grid;grid-template-columns:1fr 330px;gap:36px;height:100%;align-items:center}.jsju .say{min-height:31px;margin-top:14px;color:var(--paper)}.jsju .scores .row{font-size:22px}.jsju .scores p{color:var(--mint);font-size:19px;margin:-4px 0 12px}
 
 /* ---------- Vem där?, teman ---------- */
 .people.long .person{font-size:13px;line-height:1.05;display:flex;flex-direction:column}.people.long .person>span{flex:1;display:grid;place-items:center;min-height:32px;overflow-wrap:anywhere;padding-bottom:3px}

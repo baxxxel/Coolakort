@@ -48,6 +48,7 @@ export const plump: Game<S> = {
     { id: 'dir', label: 'Rundor', choices: [['updown', 'Ner till 1 och upp igen'], ['down', 'Bara ner till 1']], def: 'updown' },
     { id: 'forehead', label: 'Enkortsrundan', choices: [['no', 'Som vanligt'], ['yes', 'Se allas kort utom ditt eget']], def: 'no' },
   ],
+  live: { forehead: (s, v) => { s.forehead = v === 'yes'; } },
   init(pids, o, ctx) {
     const top = Math.min(+o.start, Math.floor(52 / pids.length));
     const down = Array.from({ length: top }, (_, i) => top - i);

@@ -42,6 +42,7 @@ export const femhundra: Game<S> = {
   ],
   drinkRules: ['Minuspoäng i rundan: 2 klunkar', 'Går ut först: dela ut 2 klunkar'],
   options: [{ id: 'goal', label: 'Först till', choices: [[150, '150'], [300, '300'], [500, '500']], def: 500 }],
+  live: { goal: (s, v) => { s.goal = v; } },
   init(pids, o, ctx) {
     const s = { pids, scores: fromPids(pids, () => 0), starter: pick(pids, ctx.rng), round: 1, goal: +o.goal } as unknown as S;
     deal(s, ctx.rng);

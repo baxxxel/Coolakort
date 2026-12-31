@@ -78,7 +78,7 @@ export function PokerBoard({ v, room }: BoardProps) {
       near={(p) => !v.live.includes(p) || v.folded.includes(p) ? null : v.show[p] ? <div class="pair">{v.show[p].cards.map((c: string) => <Card key={c} c={c} />)}</div> : <div class="pair">{v.bets[p] ? <span class="chip">{v.bets[p]}</span> : <><Card c="?" size="xs" /><Card c="?" size="xs" /></>}</div>}>
       <div class="pot">Pott <b>{v.pot}</b></div>
       <div class="comm">{[0, 1, 2, 3, 4].map((i) => v.board[i] ? <Card key={i} c={v.board[i]} size="lg" /> : <div class="slot" key={i} />)}</div>
-      <Say>{v.last ?? `Hand ${v.hand}, mörkar ${v.sb} och ${v.bb}`}</Say>
+      <Say>{v.last ?? `Hand ${v.hand}, blinds ${v.sb} och ${v.bb}`}</Say>
     </Table>
   );
 }

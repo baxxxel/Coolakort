@@ -54,6 +54,7 @@ export const blackjack: Game<S> = {
   rules: ['Alla satsar och får två kort. Ta kort, stanna, dubbla eller dela par.', 'Banken stannar på 17. Blackjack betalar 3 till 2.', 'Tar markerna slut lånar du 500 av banken. Lånet dras av i slutresultatet.'],
   drinkRules: ['Förlorad hand: 1 klunk', 'Blackjack: dela ut 2 klunkar'],
   options: [{ id: 'cash', label: 'Startpengar', choices: [[500, '500'], [1000, '1 000'], [2000, '2 000'], [5000, '5 000'], [10000, '10 000']], def: 1000 }, { id: 'rounds', label: 'Rundor', choices: [[5, '5'], [10, '10'], [20, '20']], def: 10 }],
+  live: { rounds: (s, v) => { s.rounds = v; } },
   init(pids, o, ctx) {
     const s: S = { pids, phase: 'bet', shoe: [], stacks: fromPids(pids, () => +o.cash), loans: fromPids(pids, () => 0), bets: {}, hands: {}, dealer: [], round: 0, rounds: +o.rounds, lastBet: {} };
     newRound(s, ctx.rng);

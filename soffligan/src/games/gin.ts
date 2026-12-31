@@ -36,6 +36,7 @@ export const gin: Game<S> = {
   ],
   drinkRules: ['Förlorad giv: 2 klunkar', 'Gin: dela ut 3 klunkar'],
   options: [{ id: 'goal', label: 'Först till', choices: [[50, '50'], [100, '100']], def: 100 }],
+  live: { goal: (s, v) => { s.goal = v; } },
   init(pids, o, ctx) {
     const s = { pids, scores: fromPids(pids, () => 0), starter: pick(pids, ctx.rng), goal: +o.goal, round: 1 } as unknown as S;
     deal(s, ctx.rng);

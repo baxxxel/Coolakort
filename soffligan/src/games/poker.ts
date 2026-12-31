@@ -48,7 +48,7 @@ function deal(s: S, ctx: any) {
   s.deck = shuffle(deck52(), ctx.rng); s.board = []; s.folded = []; s.bets = {}; s.put = {}; s.acted = []; s.locked = []; s.did = {}; s.show = {}; s.won = {}; s.last = undefined;
   s.hole = fromPids(s.live, () => [s.deck.pop()!, s.deck.pop()!]);
   const sb = s.live.length === 2 ? b : after(s.live, b), bb = after(s.live, sb);
-  pay(s, sb, s.sb); pay(s, bb, s.bb); s.did[sb] = 'Lilla mörken'; s.did[bb] = 'Stora mörken';
+  pay(s, sb, s.sb); pay(s, bb, s.bb); s.did[sb] = 'Small blind'; s.did[bb] = 'Big blind';
   s.cur = s.bb; s.minRaise = s.bb; s.phase = 'play'; s.wake = undefined; s.turn = bb;
   advance(s, bb, ctx);
 }
@@ -95,13 +95,14 @@ function finish(s: S, ctx: any) {
 export const poker: Game<S> = {
   id: 'poker', name: 'Poker', min: 2, max: 10,
   blurb: 'Texas hold’em med dina kort på mobilen och bordet på TV:n.',
-  rules: ['Texas hold’em utan gräns. Ni väljer hur många marker alla börjar med.', 'Mörkarna börjar på 10 och 20 och dubblas efter hand.', 'Sist kvar vinner, eller den som har mest när händerna är slut.'],
+  rules: ['Texas hold’em utan gräns. Ni väljer hur många marker alla börjar med.', 'Small blind börjar på 10 och big blind på 20. De dubblas efter hand och flyttas ett steg per hand, liksom dealern.', 'Sist kvar vinner, eller den som har mest när händerna är slut.'],
   drinkRules: ['Förlorad visning: 1 klunk', 'Slut på marker: 2 klunkar', 'Stor pott: dela ut 1 klunk'],
   options: [
     { id: 'cash', label: 'Startpengar', choices: [[500, '500'], [1000, '1 000'], [2000, '2 000'], [5000, '5 000'], [10000, '10 000']], def: 1000 },
     { id: 'hands', label: 'Längd', choices: [[10, '10 händer'], [20, '20 händer'], [999, 'Tills en är kvar']], def: 20 },
-    { id: 'every', label: 'Dubbla mörkarna', choices: [[5, 'Var 5:e hand'], [8, 'Var 8:e hand'], [999, 'Aldrig']], def: 8 },
+    { id: 'every', label: 'Dubbla blinds', choices: [[5, 'Var 5:e hand'], [8, 'Var 8:e hand'], [999, 'Aldrig']], def: 8 },
   ],
+  live: { hands: (s, v) => { s.maxHands = v; } },
   init(pids, o, ctx) {
     const s = { pids, stacks: fromPids(pids, () => +o.cash), button: pids[Math.floor(ctx.rng() * pids.length)], hand: 0, maxHands: +o.hands, every: +o.every, busted: [] } as unknown as S;
     deal(s, ctx);

@@ -42,6 +42,7 @@ export const skepp: Game<S> = {
   rules: ['Placera fem skepp. De får inte nudda varandra.', 'Skjut mot motståndarens rutnät. Den som sänker hela flottan först vinner.'],
   drinkRules: ['Ditt skepp träffas: 1 klunk', 'Ditt skepp sänks: 2 klunkar', 'Förlust: 2 klunkar till'],
   options: [{ id: 'again', label: 'Vid träff', choices: [['yes', 'Skjut igen'], ['no', 'Turen går över']], def: 'yes' }],
+  live: { again: (s, v) => { s.again = v !== 'no'; } },
   init: (pids, o, ctx) => ({
     pids, phase: 'place', ships: fromPids(pids, () => null), shots: fromPids(pids, () => []), turn: pick(pids, ctx.rng), again: o.again !== 'no',
   }),

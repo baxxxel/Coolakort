@@ -51,6 +51,7 @@ export class Room {
   ctx(now: number): Ctx {
     return {
       rng: this.rng, now,
+      human: (p) => { const x = this.player(p); return !!x && !x.bot && !x.auto && !x.gone && this.online(p); },
       name: (p) => this.player(p)?.name ?? 'Någon',
       drink: (p, n, reason) => this.sip(p, n, reason, now),
       give: (p, n, reason) => {
@@ -127,9 +128,10 @@ export class Room {
       }
       case 'select': host(); must(!r.game && byId[m.id]); r.sel = m.id; r.seats = null; return;
       case 'opt': {
-        host(); must(!r.game);
+        host(); const live = r.game && !r.game.s.over ? byId[r.game.id].live?.[m.k] : null;
+        must(!r.game || live, 'Den regeln går bara att ändra före start');
         const o = byId[r.sel].options.find((x) => x.id === m.k); must(o && o.choices.some((c) => c[0] === m.v));
-        (r.opts[r.sel] ??= {})[o.id] = m.v; r.seats = null; return;
+        (r.opts[r.sel] ??= {})[o.id] = m.v; if (live) live(r.game!.s, m.v); else r.seats = null; return;
       }
       case 'seat': {
         host(); must(!r.game && this.player(m.pid));

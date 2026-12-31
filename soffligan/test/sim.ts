@@ -57,6 +57,10 @@ for (const d of DECKS) {
   ok(t.trickWinner === 'b' && t.gain.b === 1, 'julia: högst i färgen tar sticket, +1');
   const trick = (ri: number, a: string, b: string, c: string, rest = true) => { const x = set(ri, { a: rest ? [a, 'S2'] : [a], b: rest ? [b, 'S3'] : [b], c: rest ? [c, 'S4'] : [c] }); for (const [p, k] of [['a', a], ['b', b], ['c', c]]) J.act(x, p, { t: 'play', c: k }, ctx(1)); return x.gain; };
   ok(trick(1, 'H12', 'H13', 'S12').b === 6, 'julia: två damer ger 6'); ok(trick(2, 'K14', 'K13', 'K5').a === 6, 'julia: klöver kung ger 6'); ok(trick(2, 'K14', 'K13', 'K5', false).a === 12, 'julia: båda ger 12'); ok(trick(2, 'H4', 'H5', 'H6', false).c === 6 && trick(2, 'H2', 'H5', 'H6').c === 0, 'julia: sista sticket ger 6, hjärter 2 inget'); ok(trick(3, 'H4', 'H5', 'H6').c === -1, 'julia: ta stick ger -1');
+  { const v: any = set(1, { a: ['H12', 'S2'], b: ['H13', 'S3'], c: ['H14', 'S4'] }, { queens: 4 }), hc = (n: string[]) => ({ ...ctx(1), human: (p: string) => n.includes(p) });
+    J.act(v, 'a', { t: 'end' }, hc(['a', 'b', 'c'])); ok(v.phase === 'play', 'julia: en av tre röster räcker inte'); J.act(v, 'a', { t: 'end' }, hc(['a', 'b', 'c'])); ok(v.phase === 'play', 'julia: samma röst räknas en gång'); J.act(v, 'b', { t: 'end' }, hc(['a', 'b', 'c'])); ok(v.phase === 'roundEnd', 'julia: två av tre avslutar');
+    const w: any = set(1, { a: ['H12'], b: ['H13'], c: ['H14'] }, { queens: 4 }); J.act(w, 'a', { t: 'end' }, hc(['a'])); ok(w.phase === 'roundEnd', 'julia: bottar röstar inte');
+    let no3 = false; try { J.act(set(1, { a: ['H12'], b: ['H13'], c: ['H14'] }, { queens: 3 }), 'a', { t: 'end' }, hc(['a'])); } catch { no3 = true; } ok(no3, 'julia: går inte att avsluta med damer kvar'); }
   t = set(4, { a: ['H7', 'K3', 'S9'], b: ['S13', 'S12'], c: ['K7', 'K6', 'K5', 'K4', 'K14'] }, { laid: { S: null, H: null, K: null, R: null } });
   ok(no(J, t, 'a', 'K3'), 'julia: hjärter sju först'); J.act(t, 'a', { t: 'play', c: 'H7' }, ctx(1)); ok(t.phase === 'pass' && t.turn === 'b', 'julia: b kan inte lägga'); J.tick(t, ctx(1)); ok(t.gain.b === 1 && t.turn === 'c', 'julia: pass ger +1');
   t.laid.K = { lo: 4, hi: 7 }; t.turn = 'a'; t.phase = 'play'; J.act(t, 'a', { t: 'play', c: 'K3' }, ctx(1)); ok(t.laid.K.lo === 2 && !t.aside.length, 'julia: klöver 2 läggs automatiskt');
@@ -94,6 +98,7 @@ for (const g of GAMES) {
       }
       for (const x of [...room.r.gives]) room.handle(x.pid, { t: 'give', id: x.id, to: room.r.players.find((p) => p.id !== x.pid)!.id }, now);
       invariants(room, g.id);
+      if (k % 40 === 39 && !room.r.game!.s.over) { const o = pickLive(g, rng); if (o) room.handle(host, { t: 'opt', k: o[0], v: o[1] }, now); }
     }
     ok(room.r.game!.s.over, `${g.id} seed ${seed} blev aldrig klart (${n} spelare)`);
     const o = room.r.game!.s.over;
@@ -102,6 +107,7 @@ for (const g of GAMES) {
   }
   console.log(`${g.name.padEnd(14)} ${played}/${N} partier klara, ${[...counts].sort((a, b) => a - b).join(',')} spelare, snitt ${Math.round(steps / N)} drag, ${(sips / N).toFixed(1)} klunkar per person`);
 }
+function pickLive(g: any, rng: () => number): [string, any] | null { const o = g.options.filter((x: any) => g.live?.[x.id] && x.id !== 'cash'); if (!o.length) return null; const x = o[Math.floor(rng() * o.length)]; return [x.id, x.choices[Math.floor(rng() * x.choices.length)][0]]; }
 function invariants(room: Room, id: string) {
   const s: any = room.r.game!.s;
   if (id === 'poker') { const t = s.pids.reduce((a: number, p: string) => a + s.stacks[p], 0) + (s.phase === 'play' || s.phase === 'runout' ? Object.values<number>(s.put).reduce((a, b) => a + b, 0) : 0); ok(t === s.pids.length * room.options('poker').cash, `poker: marker försvann (${t}) hand ${s.hand}`); }
@@ -157,6 +163,13 @@ for (const g of GAMES) {
   // Nivåer
   act({ t: 'botlv', lv: 3 }); ok(room.r.players.filter((p) => p.bot).every((p) => p.lv === 3) && fails({ t: 'botlv', lv: 9 }), 'nivå på alla');
   const x = room.r.players.find((p) => p.bot)!; act({ t: 'botlv', lv: 1, pid: x.id }); ok(x.lv === 1, 'nivå på en');
+  // Regler mitt i spelet
+  { const rr = new Room(newRoom('REGL', now), rngOf(9), () => true), p = rr.join('token-token-token-a', 'A', '', now).id; rr.join('token-token-token-b', 'B', '', now);
+    for (const g of GAMES) {
+      rr.handle(p, { t: 'select', id: g.id }, now); rr.handle(p, { t: 'start' }, now);
+      for (const o of g.options) for (const [v] of o.choices) { let done = true; try { rr.handle(p, { t: 'opt', k: o.id, v }, now); } catch { done = false; } ok(done === !!g.live?.[o.id] && (!done || rr.options(g.id)[o.id] === v), `${g.name}: ändra ${o.id} mitt i`); }
+      rr.handle(p, { t: 'end' }, now); ok(!rr.r.game, `${g.name}: går att avsluta`);
+    } }
   // Styrning
   const c = room.join('token-token-token-c', 'C', '', now).id, by = (who: string, m: any) => { try { room.handle(who, m, now); return true; } catch { return false; } };
   room.handle(a, { t: 'end' }, now);

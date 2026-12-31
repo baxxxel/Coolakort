@@ -50,6 +50,7 @@ export const vaglangd: Game<S> = {
     { id: 'mode', label: 'Spelsätt', choices: [['solo', 'Alla mot alla'], ['lag', 'Två lag (minst 4)']], def: 'solo' },
     { id: 'laps', label: 'Alla mot alla: varv', choices: [[1, '1'], [2, '2'], [3, '3']], def: 2 },
   ],
+  live: { laps: (s, v) => { if (!s.teams) s.total = s.pids.length * v; } },
   init(pids, o, ctx) {
     const order = shuffle([...pids], ctx.rng);
     const team = o.mode === 'lag' && pids.length >= 4;

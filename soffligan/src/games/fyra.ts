@@ -30,6 +30,7 @@ export const fyra: Game<S> = {
   rules: ['Turas om att släppa en bricka i valfri kolumn.', 'Först med fyra i rad vinner: vågrätt, lodrätt eller diagonalt.'],
   drinkRules: ['Förlorad omgång: 2 klunkar', 'Oavgjort: båda dricker 1'],
   options: [{ id: 'need', label: 'Först till', choices: [[1, '1 vinst'], [2, '2 vinster'], [3, '3 vinster']], def: 2 }],
+  live: { need: (s, v) => { s.need = v; } },
   init(pids, o, ctx) {
     const st = pick(pids, ctx.rng);
     return { pids, phase: 'play', grid: Array(W * H).fill(null), turn: st, starter: st, line: [], lastCell: null, wins: fromPids(pids, () => 0), need: +o.need };
