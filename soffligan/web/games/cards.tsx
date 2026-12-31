@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { FARG, Hand, VALOR } from '../hand';
-import { Actions, BoardProps, Btn, Card, Next, P, PhoneProps, Say, Scores, Table, Turn, cx } from '../ui';
+import { Actions, BoardProps, Btn, Card, cardName, Next, P, PhoneProps, Say, Scores, Table, Turn, cx } from '../ui';
 
 // ---------- Plump ----------
 const plumpRows = (v: any) => {
@@ -18,13 +18,13 @@ export function PlumpPhone({ v, room, me, send, myTurn }: PhoneProps) {
     <>
       <div class="facts"><span>Kort <b>{v.size}</b></span><span>Ditt bud <b>{v.bids[me] ?? '–'}</b></span><span>Tagit <b>{v.taken[me]}</b></span><span>Poäng <b>{v.scores[me]}</b></span></div>
       {v.others && <div class="hand">{Object.entries(v.others).map(([p, c]) => <div class="lab" key={p}><Card c={c as string} /><small>{P(room, p).name}</small></div>)}</div>}
-      {v.blind ? <div class="hand"><Card c="?" /></div> : <Hand id={room.code + room.game!.key + v.ri} kind="plump" cards={v.hand as string[]} keyOf={(c) => c} modes={[FARG, VALOR]} render={(c) => <Card c={c} on={sel === c} dim={v.phase === 'play' && myTurn && !v.legal.includes(c)} onClick={v.phase === 'play' && myTurn && v.legal.includes(c) ? () => (sel === c ? send({ t: 'play', c }) : setSel(c)) : undefined} />} />}
+      {v.blind ? <div class="hand"><Card c="?" /></div> : <Hand id={room.code + room.game!.key + v.ri} kind="plump" cards={v.hand as string[]} keyOf={(c) => c} modes={[FARG, VALOR]} render={(c, fan) => <Card c={c} on={sel === c} dim={v.phase === 'play' && myTurn && !v.legal.includes(c)} onClick={v.phase === 'play' && myTurn && v.legal.includes(c) ? () => (sel === c && !fan ? send({ t: 'play', c }) : setSel(sel === c ? null : c)) : undefined} />} />}
       {bidding && myTurn ? (
         <Actions>
           <Say>Hur många stick tar du? {v.forbidden !== null && v.forbidden <= v.size && `Du får inte bjuda ${v.forbidden}.`}</Say>
           <div class="nums">{Array.from({ length: v.size + 1 }, (_, n) => <Btn key={n} disabled={n === v.forbidden} onClick={() => send({ t: 'bid', n })}>{n}</Btn>)}</div>
         </Actions>
-      ) : v.phase === 'play' && myTurn ? <Actions><Btn kind="main" disabled={!sel} onClick={() => send({ t: 'play', c: sel })}>{sel ? 'Spela kortet' : 'Välj ett kort'}</Btn></Actions>
+      ) : v.phase === 'play' && myTurn ? <Actions><Btn kind="main" disabled={!sel} onClick={() => send({ t: 'play', c: sel })}>{sel ? `Lägg ${cardName(sel)}` : 'Välj ett kort'}</Btn></Actions>
         : v.phase === 'trick' ? <Say>{v.last}</Say> : <Turn room={room} id={v.turn} />}
     </>
   );

@@ -1,0 +1,12 @@
+{
+  // Bara för Cloudflares förhandsbyggen av PR:ar, som körs från repots rot.
+  // Den riktiga publiceringen använder soffligan/wrangler.jsonc. Håll dem lika.
+  "name": "soffligan",
+  "main": "soffligan/src/worker.ts",
+  "build": { "command": "node soffligan/scripts/forbygg.mjs" },
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./soffligan/dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "PartyRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PartyRoom"] }],
+  "previews": { "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "PartyRoom" }] } }
+}

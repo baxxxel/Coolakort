@@ -52,6 +52,9 @@ function App() {
 function Screen({ code, gone }: { code: string; gone: () => void }) {
   const { room, status } = useRoom(code, () => ({ t: 'board' }));
   useEffect(() => { if (status === 'gone') gone(); }, [status]);
+  // Öppnas TV:n igen fortsätter rummet om någon är kvar eller nyss var det. Annars börjar vi om med ett nytt.
+  const checked = useRef(new URLSearchParams(location.search).has('k'));
+  useEffect(() => { if (!room || checked.current) return; checked.current = true; if (room.idle > 10 * 60_000 && !room.players.some((p) => !p.bot && p.on)) gone(); }, [room]);
   const g = room?.game, over = !!g?.v.over, [result, setResult] = useState(false);
   // Visa sista draget en stund innan resultatet.
   useEffect(() => { setResult(false); if (!over) return; const t = setTimeout(() => { setResult(true); speaker.fx('win'); }, 2600); return () => clearTimeout(t); }, [over, g?.key]);
