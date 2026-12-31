@@ -143,7 +143,7 @@ const Control = ({ room, send, host }: { room: View; send: (m: any) => void; hos
   </div>
 );
 
-const CATS: ['fest' | 'kort' | 'brade', string][] = [['fest', 'Fest och ord'], ['kort', 'Kortspel'], ['brade', 'Två lag']];
+const CATS: ['fest' | 'kort' | 'brade', string][] = [['fest', 'Fest och ord'], ['kort', 'Kortspel'], ['brade', 'Brädspel']];
 /** Regler med bilder från TV:n och mobilen. Går att öppna när som helst. */
 const Rules = ({ g, drink, close }: { g: (typeof GAMES)[number]; drink: boolean; close: () => void }) => (
   <div class="sheet regler" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) close(); }}>
