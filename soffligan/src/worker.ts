@@ -72,12 +72,15 @@ export class PartyRoom extends DurableObject<Env> {
         ws.serializeAttachment({ pid: p.id });
       } else {
         if (!tag.pid) return;
+        // Samma tryck kan komma två gånger när mobilen har bytt anslutning.
+        const p = this.room.player(tag.pid);
+        if (p && typeof m.i === 'number') { if (m.i <= (p.seq ?? 0)) { this.state(ws); return; } p.seq = m.i; }
         this.room.handle(tag.pid, m, Date.now());
         if (m.t === 'leave') { ws.serializeAttachment({}); ws.send(JSON.stringify({ t: 'left' })); }
       }
     } catch (e) {
       if (!(e instanceof Oops)) console.error(e);
-      ws.send(JSON.stringify({ t: 'err', msg: e instanceof Oops ? e.message : 'Något gick fel, försök igen' }));
+      ws.send(JSON.stringify({ t: 'err', ack: m.i, msg: e instanceof Oops ? e.message : 'Något gick fel, försök igen' }));
       return;
     }
     // Visaren dras många gånger i sekunden, den behöver inte sparas varje gång.
@@ -111,8 +114,13 @@ export class PartyRoom extends DurableObject<Env> {
       if (w.readyState !== 1) continue;
       const tag = w.deserializeAttachment() as Tag;
       if (!tag?.board && !tag?.pid) continue;
-      if (tag.pid && !this.room!.player(tag.pid)) { w.serializeAttachment({}); w.send(JSON.stringify({ t: 'left' })); continue; }
-      w.send(JSON.stringify({ t: 'state', v: this.room!.view(tag.pid ?? null), now: Date.now() }));
+      const me = tag.pid && this.room!.player(tag.pid);
+      if (tag.pid && (!me || me.gone)) { w.serializeAttachment({}); w.send(JSON.stringify({ t: 'left' })); continue; }
+      this.state(w);
     }
+  }
+  private state(w: WebSocket) {
+    const pid = (w.deserializeAttachment() as Tag)?.pid ?? null;
+    w.send(JSON.stringify({ t: 'state', v: this.room!.view(pid), now: Date.now(), ack: pid ? this.room!.player(pid)?.seq ?? 0 : undefined }));
   }
 }

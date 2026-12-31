@@ -20,7 +20,9 @@ const WATER_EVERY = 30 * 60_000, MAX_PLAYERS = 16;
 export interface Player {
   id: string; token: string; name: string; color: string; bot?: boolean; lv?: Lv;
   /** Servern spelar åt en frånvarande spelare. */
-  auto?: boolean; gone?: boolean; dry?: boolean; sips: number;
+  auto?: boolean; gone?: boolean;
+  /** Senaste numrerade tryck som servern tagit emot. */
+  seq?: number; dry?: boolean; sips: number;
 }
 export interface Feed { id: number; pid: string | null; kind: 'drink' | 'dare' | 'water'; n: number; reason: string; text?: string; from?: string }
 export interface RoomState {
@@ -30,7 +32,7 @@ export interface RoomState {
   game: { id: string; s: Base; key: number } | null;
   sel: string; opts: Record<string, Record<string, any>>; seats: string[] | null;
   drink: { on: boolean; level: keyof typeof LEVELS; water: number };
-  sound: { fx: boolean; music: string; vol: number; mute?: boolean };
+  sound: { fx: boolean; music: string; vol: number; mute?: boolean; test?: { id: number; what: string; until: number } };
   feed: Feed[]; gives: { id: number; pid: string; n: number; reason: string }[];
   played: Record<string, number>; lastWinners: string[]; trophies: Record<string, number>;
   /** Bottar på eller av. benched: de som väntar tills bottar slås på igen. */
@@ -154,6 +156,7 @@ export class Room {
         if (MUSIC.some((x) => x[0] === m.music)) r.sound.music = m.music;
         if ([1, 2, 3].includes(m.vol)) r.sound.vol = m.vol;
         if (typeof m.mute === 'boolean') r.sound.mute = m.mute;
+        if (m.test !== undefined || m.music) r.sound.test = m.test === 'fx' || (m.test !== 'off' && MUSIC.some((x) => x[0] === m.test)) ? { id: this.id(), what: m.test, until: now + 10_000 } : undefined;
         return;
       case 'give': {
         const g = r.gives.find((x) => x.id === m.id && x.pid === pid); must(g, 'Redan utdelat');
@@ -183,6 +186,7 @@ export class Room {
       case 'unbot': { host(); must(!r.game, 'Det går mellan spelen'); const b = r.players.filter((p) => p.bot).pop(); must(b, 'Det finns inga bottar'); this.remove(b.id); r.seats = null; return; }
       case 'auto': host(); { const p = this.player(m.pid); must(p && !p.bot); p.auto = !!m.on; r.gives = r.gives.filter((g) => g.pid !== p.id); } this.plan(now); return;
       case 'kick': host(); must(m.pid !== pid); this.remove(m.pid); this.plan(now); return;
+      case 'kickall': host(); must(!r.game, 'Avsluta spelet först'); r.players = [me]; r.benched = []; r.bots = false; r.seats = null; r.gives = []; r.host = r.host && me.id; return;
       case 'leave': this.remove(pid); this.plan(now); return;
       case 'host': {
         must(!r.host || r.host === pid || !this.online(r.host), `${this.player(r.host)?.name} bestämmer just nu`);
@@ -247,7 +251,8 @@ export class Room {
   }
   private plan(now: number) {
     if (!this.autos().length) this.r.botAt = undefined;
-    else this.r.botAt ??= now + 900 + this.rng() * 900;
+    // Ska flera svara samtidigt behöver ingen följa ordningen, då går det undan.
+    else this.r.botAt ??= now + (this.autos().length > 1 ? 200 + this.rng() * 250 : 750 + this.rng() * 650);
   }
   /** Nästa tidpunkt då servern själv behöver göra något. */
   nextAt(): number | null {
