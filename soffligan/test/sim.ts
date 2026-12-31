@@ -13,6 +13,8 @@ import { julia } from '../src/games/julia';
 import { plump } from '../src/games/plump';
 import { bluff } from '../src/games/bluff';
 import { flip, worth } from '../src/games/flip';
+import { COL, Col, buildDeck, cheapest, kvarter as deal, full, rentOf } from '../src/games/kvarter';
+import { burken } from '../src/games/burken';
 import { total } from '../src/games/blackjack';
 
 const rngOf = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -98,6 +100,35 @@ for (const d of DECKS) {
   g = f([{ id: 905, k: 'tre', v: 0 }, N7(8, 906), { id: 907, k: 'frys', v: 0 }, N7(9, 908)], row([N7(5, 902)]), row([N7(3, 904)])); X.act(g, 'a', { t: 'hit' }, c(1)); X.tick(g, c(1)); ok(g.phase === 'target' && g.ask.k === 'tre', 'flip 7: tre på raken delas ut'); X.act(g, 'a', { t: 'pick', p: 'b' }, c(1)); X.tick(g, c(1)); X.tick(g, c(1)); X.tick(g, c(1)); ok(g.phase === 'target' && g.ask.k === 'frys' && g.ask.pid === 'b' && g.rows.b.nums.length === 3, 'flip 7: frys väntar tills de tre är klara');
 }
 
+// Surströmming
+{
+  const c = (seed: number): any => ({ rng: rngOf(seed), now: 0, name: (p: string) => p, drink() {}, give() {}, human: () => true, level: () => 2 }), G = burken as any; let id = 500;
+  const k = (...ks: string[]) => ks.map((x) => ({ id: id++, k: x })), no = (s: any, p: string, a: any) => { try { G.act(s, p, a, c(1)); return false; } catch { return true; } };
+  const mk = (a: any[], b: any[], d: any[], more = {}) => Object.assign(G.init(['a', 'b', 'c'], { secs: 5, combo: 'nej' }, c(4)), { turn: 'a', hands: { a, b, c: k('k4') }, deck: d.reverse(), out: [], ...more });
+  let s = mk(k('attack'), k('attack', 'skip', 'nope'), k('k0', 'bomb', 'k1', 'k2')); G.act(s, 'a', { t: 'play', ids: [s.hands.a[0].id] }, c(1)); ok(no(s, 'a', { t: 'draw' }), 'burken: måste vänta på nej'); G.tick(s, c(1)); ok(s.turn === 'b' && s.turns === 2, 'burken: attack ger två turer');
+  G.act(s, 'b', { t: 'play', ids: [s.hands.b.find((x: any) => x.k === 'skip').id] }, c(1)); G.tick(s, c(1)); ok(s.turn === 'b' && s.turns === 1, 'burken: hoppa över tar bara en tur'); G.act(s, 'b', { t: 'play', ids: [s.hands.b.find((x: any) => x.k === 'attack').id] }, c(1)); G.tick(s, c(1)); ok(s.turn === 'c' && s.turns === 3, 'burken: attacker läggs ihop');
+  s = mk(k('favor'), k('nope', 'k0'), k('k0')); G.act(s, 'a', { t: 'play', ids: [s.hands.a[0].id], to: 'b' }, c(1)); ok(no(s, 'a', { t: 'nope' }) && no(s, 'c', { t: 'nope' }), 'burken: nej kräver kort'); G.act(s, 'b', { t: 'nope' }, c(1)); G.tick(s, c(1)); ok(s.phase === 'play' && s.turn === 'a' && s.hands.b.length === 1, 'burken: nej stoppar');
+  s = mk(k('shuffle', 'nope'), k('nope'), k('k0')); G.act(s, 'a', { t: 'play', ids: [s.hands.a[0].id] }, c(1)); G.act(s, 'b', { t: 'nope' }, c(1)); G.act(s, 'a', { t: 'nope' }, c(1)); G.tick(s, c(1)); ok(s.last === 'Leken är blandad', 'burken: nej på nej');
+  s = mk(k('defuse'), k('k0'), k('bomb', 'k1', 'k2')); G.act(s, 'a', { t: 'draw' }, c(1)); ok(s.phase === 'insert' && no(s, 'a', { t: 'insert', pos: 3 }), 'burken: desarmerar'); G.act(s, 'a', { t: 'insert', pos: 0 }, c(1)); ok(s.deck[s.deck.length - 1].k === 'bomb' && s.turn === 'b', 'burken: bomben överst'); G.act(s, 'b', { t: 'draw' }, c(1)); ok(s.dead.includes('b'), 'burken: exploderar'); G.tick(s, c(1)); ok(s.turn === 'c' && s.turns === 1, 'burken: nästa person');
+  s = mk(k('k1', 'k1', 'skip', 'skip'), k('defuse'), k('k0')); ok(no(s, 'a', { t: 'play', ids: s.hands.a.slice(2).map((x: any) => x.id), to: 'b' }), 'burken: par bara med katter'); G.act(s, 'a', { t: 'play', ids: s.hands.a.slice(0, 2).map((x: any) => x.id), to: 'b' }, c(1)); G.tick(s, c(1)); ok(s.hands.a.some((x: any) => x.k === 'defuse') && !s.hands.b.length, 'burken: par snor');
+}
+// Kvarteret
+{
+  const c = (seed: number): any => ({ rng: rngOf(seed), now: 0, name: (p: string) => p, drink() {}, give() {} }), G = deal as any, D = buildDeck();
+  const cnt = (t: string) => D.filter((x) => x.t === t).length; ok(D.length === 106 && cnt('prop') === 28 && cnt('wild') === 11 && cnt('cash') === 20 && cnt('rent') === 13 && D.length - 28 - 11 - 20 - 13 === 34, 'deal: rätt antal kort');
+  const pr = (col: string, i = 0) => D.filter((x) => x.t === 'prop' && x.cs![0] === col)[i], t = (x: string, i = 0) => D.filter((k) => k.t === x)[i], m = (v: number, i = 0) => D.filter((k) => k.t === 'cash' && k.v === v)[i], st = (sid: number, col: string, n: number, more = {}) => ({ sid, c: col, cards: Array.from({ length: n }, (_, i) => pr(col, i)), ...more });
+  const no = (s: any, p: string, a: any) => { try { G.act(s, p, a, c(1)); return false; } catch { return true; } };
+  const mk = (a: any, b: any) => Object.assign(G.init(['a', 'b'], {}, c(2)), { turn: 'a', left: 3, sid: 50, hands: { a: a.h ?? [], b: b.h ?? [] }, bank: { a: a.b ?? [], b: b.b ?? [] }, sets: { a: a.s ?? [], b: b.s ?? [] } });
+  ok(rentOf(st(1, 'bla', 2, { hus: t('hus'), hot: t('hot') }) as any) === 15 && rentOf(st(1, 'tag', 3) as any) === 3, 'deal: hyror');
+  const R = D.find((x) => x.t === 'rent' && x.cs!.includes('bla') && x.cs!.length === 2)!;
+  let s = mk({ h: [R, t('dbl')], s: [st(1, 'bla', 1)] }, { b: [m(5), m(1)], s: [st(2, 'rod', 1)] }); G.act(s, 'a', { t: 'play', id: R.id, c: 'bla', dbl: 1 }, c(1)); ok(s.phase === 'dem' && s.dem.amount === 6 && s.left === 1, 'deal: dubbel hyra räknas som två kort'); ok(no(s, 'b', { t: 'pay', ids: [m(5).id] }), 'deal: måste betala hela'); G.act(s, 'b', { t: 'pay', ids: [m(5).id, pr('rod').id] }, c(1)); ok(s.phase === 'play' && s.bank.a.length === 1 && s.sets.a.some((x: any) => x.c === 'rod') && s.bank.b.length === 1, 'deal: ingen växel, gatan byter ägare');
+  s = mk({ h: [t('sly'), t('no')] }, { h: [t('no', 1)], s: [st(2, 'rod', 2), st(3, 'verk', 2)] }); ok(no(s, 'a', { t: 'play', id: t('sly').id, to: 'b', take: pr('verk').id }), 'deal: smygaren tar inte ur hel färg'); G.act(s, 'a', { t: 'play', id: t('sly').id, to: 'b', take: pr('rod').id }, c(1)); G.act(s, 'b', { t: 'no', p: 'b' }, c(1)); ok(s.dem.open.b.who === 'a', 'deal: nej kan besvaras'); G.act(s, 'a', { t: 'no', p: 'b' }, c(1)); G.act(s, 'b', { t: 'ok', p: 'b' }, c(1)); ok(s.sets.a[0]?.c === 'rod' && s.phase === 'play', 'deal: nej på nej');
+  s = mk({ h: [t('kupp')], s: [st(1, 'brun', 2), st(4, 'verk', 2)] }, { s: [st(2, 'bla', 2, { hus: t('hus') })] }); G.act(s, 'a', { t: 'play', id: t('kupp').id, to: 'b', sid: 2 }, c(1)); G.act(s, 'b', { t: 'ok' }, c(1)); ok(s.over?.winners[0] === 'a' && s.sets.a[2].hus, 'deal: storkuppen med hus, tre färger vinner');
+  const W = D.find((x) => x.t === 'wild' && x.cs!.length === 2 && x.cs!.includes('bla'))!; s = mk({ s: [{ sid: 1, c: 'bla', cards: [pr('bla'), W], hus: t('hus') }] }, {}); G.act(s, 'a', { t: 'move', id: W.id, c: 'gron' }, c(1)); ok(s.left === 3 && s.sets.a.length === 2 && s.bank.a[0]?.t === 'hus' && !s.sets.a[0].hus, 'deal: flytta fritt, huset till banken');
+  ok(!full({ sid: 1, c: 'brun', cards: D.filter((x) => x.t === 'wild' && x.cs!.length === 10) }), 'deal: bara jokrar är ingen färg'); s = mk({ h: [t('hot')], s: [st(1, 'bla', 2)] }, {}); ok(no(s, 'a', { t: 'play', id: t('hot').id, sid: 1 }), 'deal: hotell kräver hus'); s = mk({ h: D.slice(60, 69) }, {}); G.act(s, 'a', { t: 'end' }, c(1)); G.act(s, 'a', { t: 'toss', id: D[60].id }, c(1)); G.act(s, 'a', { t: 'toss', id: D[61].id }, c(1)); ok(s.turn === 'b' && s.hands.a.length === 7 && s.hands.b.length === 5, 'deal: slänger till sju, fem kort på tom hand');
+  ok(cheapest([m(5), m(1), m(2), m(3)], [], 6).reduce((a, i) => a + D[i].v, 0) === 6, 'deal: betalar jämnt'); ok(cheapest([m(1)], [st(1, 'brun', 1) as any], 9).length === 2, 'deal: allt när det inte räcker');
+}
+
 const N = +(process.argv[2] ?? 60);
 for (const g of GAMES) {
   let steps = 0, played = 0, longest = 0, sips = 0; const counts = new Set<number>();
@@ -121,7 +152,7 @@ for (const g of GAMES) {
       else {
         now += 1000;
         if (s.wake !== undefined && s.wake <= now) { room.run(now); continue; }
-        if (g.id === 'bluff' && seed % 2) room.r.players.forEach((p, i) => { p.auto = i > 0; });
+        if ((g.id === 'bluff' || g.id === 'burken') && seed % 2) room.r.players.forEach((p, i) => { p.auto = i > 0; });
         const pid = wait[Math.floor(rng() * wait.length)];
         try { room.handle(pid, { t: 'g', a: g.bot(s, pid, { ...room.ctx(now), lv: ([1, 2, 3] as const)[(s.pids.indexOf(pid) + seed) % 3] }) }, now); }
         catch (err) { ok(false, `${g.id} seed ${seed} ${s.phase ?? s.in?.phase}: ${err}`); break; }
@@ -148,6 +179,8 @@ function invariants(room: Room, id: string) {
   if (id === 'julia' && s.phase !== 'roundEnd' && s.phase !== 'over') { const on = Object.values<any>(s.laid).reduce((a, l) => a + (l ? l.hi - l.lo + 1 : 0), 0); ok(inHands() + s.aside.length + (on || s.seen.length) === 52, `julia: kort saknas i runda ${s.ri}`); }
   if (id === 'bluff') ok(inHands() + s.deck.length + s.out.length + s.pile.length === (s.pids.length > 5 ? 104 : 52), 'bluffstopp: kort saknas');
   if (id === 'flip') { const all = [...s.deck, ...s.out, ...s.held.map((h: any) => h.c), ...Object.values<any>(s.rows).flatMap((r) => [...r.nums, ...r.mods])]; ok(all.length === (s.pids.length > 8 ? 188 : 94) && new Set(all.map((c: any) => c.id)).size === all.length, `flip 7: ${all.length} kort`); }
+  if (id === 'burken') { const c = s.pids.length, tot = (c > 5 ? 92 : 46) + c + (c === 2 ? 2 : (c > 5 ? 12 : 6) - c) + c - 1, all = [...s.deck, ...s.out, ...Object.values<any>(s.hands).flat()]; ok(all.length === tot && new Set(all.map((x: any) => x.id)).size === tot, `burken: ${all.length} kort av ${tot}`); if (!s.over) ok(s.deck.filter((x: any) => x.k === 'bomb').length + (s.phase === 'insert' ? 1 : 0) === c - s.dead.length - 1 && s.turns >= 1, 'burken: fel antal bomber'); }
+  if (id === 'kvarter') { const all = [...s.deck, ...s.out, ...Object.values<any>(s.hands).flat(), ...Object.values<any>(s.bank).flat(), ...Object.values<any>(s.sets).flat().flatMap((x: any) => [...x.cards, x.hus, x.hot].filter(Boolean))], tot = s.pids.length > 5 ? 212 : 106; ok(all.length === tot && new Set(all.map((x: any) => x.id)).size === tot, `deal: ${all.length} kort`); for (const x of Object.values<any>(s.sets).flat() as any[]) ok(x.cards.length && x.cards.every((c: any) => c.cs.includes(x.c)) && x.cards.length <= COL[x.c as Col].size && (!x.hot || x.hus) && (!x.hus || full(x)), 'deal: trasig färg'); ok(s.left >= 0, 'deal: för många drag'); }
   if (id === 'sjon') ok(inHands() + s.lake.length + Object.values<any>(s.quads).flat().length * 4 === 52, 'sjön: kort saknas');
   if (id === 'gin') ok(inHands() + s.deck.length + s.pile.length === 52, 'gin: kort saknas');
   if (id === 'femhundra') ok(inHands() + s.deck.length + s.pile.length + s.melds.flatMap((m: any) => m.cards).length === (s.pids.length > 4 ? 104 : 52), '500: kort saknas');
@@ -171,6 +204,8 @@ function leak(room: Room, id: string) {
   if (id === 'bedrag' && ph !== 'reveal') { ok(V.word === null && V.opts === null && V.votes === null && !board.includes(`"${s.word}"`), 'bedragaren: ordet syns på TV'); for (const p of s.bad) ok(mine(p).word === null && mine(p).imp === true, 'bedragaren: bedragaren ser ordet'); if (ph !== 'guess') for (const p of s.pids) ok(mine(p).bad === null, 'bedragaren: bedragaren avslöjas'); }
   if (id === 'spyfall' && ph !== 'reveal') { ok(V.place === null && V.spy === null && mine(s.spy).place === null, 'spyfall: platsen syns'); for (const p of s.pids) ok(mine(p).spy === null, 'spyfall: spionen avslöjas'); }
   if (id === 'rapp') { if (ph === 'write') ok(V.truth === null && !V.opts.length && !Object.values<string>(s.texts).some((t) => board.includes(t)), 'rappakalja: svar syns för tidigt'); if (ph === 'vote') ok(V.truth === null && !board.includes('"by"') && !board.includes('truth":true'), 'rappakalja: rätt svar avslöjas'); }
+  if (id === 'burken' && ph !== 'over') { ok(V.hand === null && V.peek === null && V.drew === null && !('deck' in V), 'burken: hemligheter på TV'); for (const p of s.pids) ok((mine(p).peek === null) === (s.peek?.pid !== p) && (mine(p).drew === null) === (s.drew?.pid !== p), 'burken: fel person ser kortet'); }
+  if (id === 'kvarter') ok(V.hand === null && !('deck' in V) && !('hands' in V), 'deal: hand syns på TV');
   if (id === 'klotter' && ph === 'work') ok(V.task === null && V.items === null && !s.chains.some((c: any) => c[0] && board.includes(c[0].v)), 'klotterviskan: ord syns');
   if (id === 'flock' && ph === 'write') ok(V.texts === null, 'flocken: svar syns');
   if (id === 'buzz' && (ph === 'read' || ph === 'answer')) ok(V.right === null && (s.alla || ph === 'answer' || V.opts === null), 'buzzer: svaret syns');
