@@ -17,7 +17,7 @@ function App() {
   // Bara den som redan varit med i rummet hoppar rakt in.
   const [code, setCode] = useState<string | null>(last && (!urlCode || urlCode === last) && store.get('name') ? last : null);
   const [note, setNote] = useState('');
-  if (!connected) return <main class="wait"><h1 class="logo">Gille&shy;stugan</h1><Say big>Spelservern är inte inkopplad än</Say><a class="link" href="/">Till startsidan</a></main>;
+  if (!connected) return <main class="wait"><h1 class="logo">Soffligan</h1><Say big>Spelservern är inte inkopplad än</Say><a class="link" href="/">Till startsidan</a></main>;
   if (!code) return <Join preset={urlCode} note={note} go={(c) => { store.set('code', c); setNote(''); setCode(c); }} />;
   return <InRoom key={code} code={code} exit={(m) => { store.set('code', null); history.replaceState(null, '', location.pathname); setNote(m); setCode(null); }} />;
 }
@@ -38,7 +38,7 @@ function Join({ preset, note, go }: { preset: string; note: string; go: (c: stri
   };
   return (
     <main class="join">
-      <h1 class="logo">Gille&shy;stugan</h1>
+      <h1 class="logo">Soffligan</h1>
       <form onSubmit={submit}>
         {(err || note) && <p class="error" role="alert">{err || note}</p>}
         <label>Rumskod<input class="code" value={code} autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck={false} maxLength={4} placeholder="ABCD" onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase().replace(/[^A-Z]/g, ''))} /></label>
@@ -70,7 +70,7 @@ function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
     return () => { document.removeEventListener('visibilitychange', f); lock?.release?.(); };
   }, [!!g]);
 
-  if (!room || !me) return <main class="wait"><h1 class="logo">Gille&shy;stugan</h1><Say>Ansluter till {code}</Say><button class="link" onClick={() => exit('')}>Avbryt</button></main>;
+  if (!room || !me) return <main class="wait"><h1 class="logo">Soffligan</h1><Say>Ansluter till {code}</Say><button class="link" onClick={() => exit('')}>Avbryt</button></main>;
   const mine = P(room, me), host = room.host === me;
   return (
     <>

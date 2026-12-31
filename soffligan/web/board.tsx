@@ -53,7 +53,7 @@ function App() {
     addEventListener('click', go); addEventListener('keydown', go);
     return () => { removeEventListener('click', go); removeEventListener('keydown', go); };
   }, []);
-  return <div class="stage" style={{ transform: `translate(-50%,-50%) scale(${s})` }}>{code && connected ? <Screen key={code} code={code} gone={() => { store.set('board', null); history.replaceState(null, '', location.pathname); setCode(null); }} /> : <div class="center"><h1 class="logo">Gillestugan</h1><Say big>{!connected ? 'Spelservern är inte inkopplad än' : err ? 'Når inte servern, försöker igen' : 'Öppnar rummet'}</Say></div>}</div>;
+  return <div class="stage" style={{ transform: `translate(-50%,-50%) scale(${s})` }}>{code && connected ? <Screen key={code} code={code} gone={() => { store.set('board', null); history.replaceState(null, '', location.pathname); setCode(null); }} /> : <div class="center"><h1 class="logo">Soffligan</h1><Say big>{!connected ? 'Spelservern är inte inkopplad än' : err ? 'Når inte servern, försöker igen' : 'Öppnar rummet'}</Say></div>}</div>;
 }
 
 function Screen({ code, gone }: { code: string; gone: () => void }) {
@@ -64,7 +64,7 @@ function Screen({ code, gone }: { code: string; gone: () => void }) {
   useEffect(() => { setResult(false); if (!over) return; const t = setTimeout(() => { setResult(true); beep([[523, 0], [659, 0.14], [784, 0.28], [1047, 0.42]]); }, 2600); return () => clearTimeout(t); }, [over, g?.key]);
   const turn = g?.waiting.length === 1 ? g.waiting[0] : '';
   useEffect(() => { if (turn) beep([[440, 0]]); }, [turn, g?.key]);
-  if (!room) return <div class="center"><h1 class="logo">Gillestugan</h1><Say big>Ansluter</Say></div>;
+  if (!room) return <div class="center"><h1 class="logo">Soffligan</h1><Say big>Ansluter</Say></div>;
   const url = `${location.origin}/spela/?k=${code}`;
   if (!g) return <><Lobby room={room} url={url} />{status !== 'open' && <div class="lost">Ansluter igen</div>}<Drinks room={room} /></>;
   const { Board } = UI[g.id], names = g.waiting.map((p) => P(room, p).name);
@@ -86,7 +86,7 @@ function Lobby({ room, url }: { room: View; url: string }) {
   return (
     <div class="lobby">
       <div class="left">
-        <h1 class="logo">Gillestugan</h1>
+        <h1 class="logo">Soffligan</h1>
         <div class="joinbox"><Qr url={url} /><div><span>Skanna eller gå till</span><b class="host">{location.host}/spela</b><span>och skriv koden</span><b class="codebig">{room.code}</b></div></div>
       </div>
       <div class="right">

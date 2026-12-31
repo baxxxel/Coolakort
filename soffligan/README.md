@@ -1,4 +1,4 @@
-# Gillestugan
+# Soffligan
 
 Spelhubb för TV och mobil. TV:n visar brädet på `/tv`, mobilerna går med på `/spela` med en kod på fyra bokstäver.
 
