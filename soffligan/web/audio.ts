@@ -108,6 +108,8 @@ export function soundFor(id: string, a: any, b: any): string | null {
     case 'buzz': return b.phase !== a.phase ? (b.phase === 'answer' ? 'turn' : b.phase === 'reveal' ? (Object.values<number>(b.gained).some((x) => x > 0) ? 'good' : 'bad') : 'flip') : changed('round') ? 'flip' : changed('locked') ? 'bad' : null;
     case 'bluff': return b.phase === 'reveal' && a.phase !== 'reveal' ? (b.show.bluff ? 'bad' : 'good') : changed('pile', 'counts') ? 'card' : null;
     case 'flip': return b.seven && !a.seven ? 'good' : b.lastCard && changed('lastCard') ? (b.lastCard.bust ? 'bad' : 'card') : changed('rows') ? 'flip' : null;
+    case 'burken': return b.phase !== a.phase && b.phase === 'boom' ? 'boom' : b.phase === 'insert' && a.phase !== 'insert' ? 'good' : b.move && b.move.nopes > (a.move?.nopes ?? 0) ? 'bad' : changed('turn') ? 'turn' : changed('counts', 'move') ? 'card' : null;
+    case 'kvarter': return Object.keys(b.fulls).some((p) => b.fulls[p] > a.fulls[p]) ? 'good' : b.shown?.cards[0]?.t === 'no' && changed('shown') ? 'bad' : changed('bank') ? 'chip' : changed('sets', 'counts', 'shown') ? 'card' : null;
     default: return changed('trick', 'top', 'counts', 'laid', 'build', 'disc', 'pile', 'melds', 'deckLeft') ? 'card' : null;
   }
 }

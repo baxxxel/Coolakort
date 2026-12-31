@@ -3,6 +3,8 @@ import type { BoardProps, PhoneProps } from '../ui';
 import { BlackjackBoard, BlackjackPhone, PlumpBoard, PlumpPhone, PokerBoard, PokerPhone } from './cards';
 import { BedragBoard, BedragPhone, BuzzBoard, BuzzPhone, FlockBoard, FlockPhone, KlotterBoard, KlotterPhone, RappBoard, RappPhone, SpyBoard, SpyPhone } from './fest';
 import { BluffBoard, BluffPhone, FlipBoard, FlipPhone } from './kort2';
+import { BurkenBoard, BurkenPhone } from './burken';
+import { KvarterBoard, KvarterPhone } from './kvarter';
 import { JuliaBoard, JuliaPhone } from './julia';
 import { FyraBoard, FyraPhone, SkeppBoard, SkeppPhone, VagBoard, VagPhone, VemBoard, VemPhone } from './duel';
 import { FemBoard, FemPhone, GinBoard, GinPhone, SjonBoard, SjonPhone, TrappanBoard, TrappanPhone } from './rummy';
@@ -11,6 +13,7 @@ import { FaserBoard, FaserPhone, SistaBoard, SistaPhone } from './tiles';
 export const UI: Record<string, { Phone: FunctionComponent<PhoneProps>; Board: FunctionComponent<BoardProps> }> = {
   rapp: { Phone: RappPhone, Board: RappBoard }, klotter: { Phone: KlotterPhone, Board: KlotterBoard }, bedrag: { Phone: BedragPhone, Board: BedragBoard }, spyfall: { Phone: SpyPhone, Board: SpyBoard },
   flock: { Phone: FlockPhone, Board: FlockBoard }, buzz: { Phone: BuzzPhone, Board: BuzzBoard }, bluff: { Phone: BluffPhone, Board: BluffBoard }, flip: { Phone: FlipPhone, Board: FlipBoard },
+  burken: { Phone: BurkenPhone, Board: BurkenBoard }, kvarter: { Phone: KvarterPhone, Board: KvarterBoard },
   vaglangd: { Phone: VagPhone, Board: VagBoard }, plump: { Phone: PlumpPhone, Board: PlumpBoard }, julia: { Phone: JuliaPhone, Board: JuliaBoard }, sista: { Phone: SistaPhone, Board: SistaBoard },
   faser: { Phone: FaserPhone, Board: FaserBoard }, poker: { Phone: PokerPhone, Board: PokerBoard }, blackjack: { Phone: BlackjackPhone, Board: BlackjackBoard },
   sjon: { Phone: SjonPhone, Board: SjonBoard }, trappan: { Phone: TrappanPhone, Board: TrappanBoard }, femhundra: { Phone: FemPhone, Board: FemBoard }, gin: { Phone: GinPhone, Board: GinBoard },
