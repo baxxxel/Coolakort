@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { JULIA } from '../../src/games/julia';
 import { FARG, Hand, VALOR } from '../hand';
-import { Actions, BoardProps, Btn, Card, Next, P, PhoneProps, Say, Scores, Table, Turn, cx } from '../ui';
+import { Actions, BoardProps, Btn, Card, cardName, Next, P, PhoneProps, Say, Scores, Table, Turn, cx } from '../ui';
 
 const SUITS = ['R', 'S', 'H', 'K'], SIGN: Record<string, string> = { S: '♠', H: '♥', K: '♣', R: '♦' }, NAME: Record<string, string> = { S: 'spader', H: 'hjärter', K: 'klöver', R: 'ruter' };
 const txt = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'), tot = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
@@ -46,9 +46,9 @@ export function JuliaPhone({ v, room, me, send, myTurn }: PhoneProps) {
         : v.trick.length > 0 && <div class="hand small">{v.trick.map((t: any) => <div class="lab" key={t.pid}><Card c={t.c} size="sm" on={v.phase === 'trick' && v.trickWinner === t.pid} /><small>{P(room, t.pid).name}</small></div>)}</div>}
       {canEnd(v) && <div class="vote"><span>Alla damer är tagna. {Math.floor(voters(v, room).length / 2) + 1 > 1 && `${v.votes.length} av ${Math.floor(voters(v, room).length / 2) + 1} röster.`}</span><Btn kind="alarm" disabled={v.votes.includes(me)} onClick={() => send({ t: 'end' })}>{v.votes.includes(me) ? 'Du har röstat' : 'Avsluta rundan'}</Btn></div>}
       {myTurn && <Say>{must ? `Du måste lägga ${NAME[led]}.` : v.kind === 'sjuan' ? 'De upplysta korten går att lägga.' : led ? `Du har ingen ${NAME[led]}, lägg vilket kort du vill.` : 'Du börjar. Lägg vilket kort du vill.'}</Say>}
-      <Hand id={room.code + room.game!.key + v.ri} kind="julia" cards={v.hand as string[]} keyOf={(c) => c} modes={[FARG, VALOR]} render={(c) => { const ok = v.legal.includes(c); return <Card c={c} on={sel === c} can={myTurn && ok} dim={myTurn && !ok} onClick={ok ? () => (sel === c ? send({ t: 'play', c }) : setSel(c)) : undefined} />; }} />
+      <Hand id={room.code + room.game!.key + v.ri} kind="julia" cards={v.hand as string[]} keyOf={(c) => c} modes={[FARG, VALOR]} render={(c, fan) => { const ok = v.legal.includes(c); return <Card c={c} on={sel === c} can={myTurn && ok} dim={myTurn && !ok} onClick={ok ? () => (sel === c && !fan ? send({ t: 'play', c }) : setSel(sel === c ? null : c)) : undefined} />; }} />
       <Aside v={v} size="xs2" />
-      {myTurn ? <Actions><Btn kind="main" disabled={!sel} onClick={() => send({ t: 'play', c: sel })}>{sel ? 'Lägg kortet' : 'Välj ett kort'}</Btn></Actions>
+      {myTurn ? <Actions><Btn kind="main" disabled={!sel} onClick={() => send({ t: 'play', c: sel })}>{sel ? `Lägg ${cardName(sel)}` : 'Välj ett kort'}</Btn></Actions>
         : v.phase === 'trick' ? <Say>{v.last}</Say> : v.phase === 'pass' ? <Say>{v.turn === me ? 'Du kan inte lägga och får +1 poäng' : `${P(room, v.turn).name} kan inte lägga och får +1`}</Say> : <Turn room={room} id={v.turn} />}
     </>
   );

@@ -179,6 +179,7 @@ export class Room {
         r.botLv = m.lv; [...r.players, ...r.benched].forEach((p) => { if (p.bot) p.lv = m.lv; }); return;
       }
       case 'bot': host(); must(r.bots, 'Slå på bottar först'); this.addBot(); return;
+      case 'unbot': { host(); must(!r.game, 'Det går mellan spelen'); const b = r.players.filter((p) => p.bot).pop(); must(b, 'Det finns inga bottar'); this.remove(b.id); r.seats = null; return; }
       case 'auto': host(); { const p = this.player(m.pid); must(p && !p.bot); p.auto = !!m.on; r.gives = r.gives.filter((g) => g.pid !== p.id); } this.plan(now); return;
       case 'kick': host(); must(m.pid !== pid); this.remove(m.pid); this.plan(now); return;
       case 'leave': this.remove(pid); this.plan(now); return;
@@ -272,7 +273,7 @@ export class Room {
   view(pid: string | null) {
     const r = this.r, g = r.game;
     return {
-      code: r.code, you: pid, host: r.host, hostOnline: !r.host || this.online(r.host),
+      code: r.code, idle: Math.max(0, Date.now() - r.touched), you: pid, host: r.host, hostOnline: !r.host || this.online(r.host),
       players: r.players.filter((p) => !p.gone || g?.s.pids.includes(p.id)).map((p) => ({
         id: p.id, name: p.name, color: p.color, bot: !!p.bot, lv: p.lv ?? 2, auto: !!p.auto, dry: !!p.dry, gone: !!p.gone, sips: p.sips, on: !!p.bot || this.online(p.id), wins: r.trophies[p.id] ?? 0,
       })),

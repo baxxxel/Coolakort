@@ -128,7 +128,7 @@ const BotSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => {
     <div class={cx('drinkbox', room.bots && 'on')}>
       <button class="switch" role="switch" aria-checked={room.bots} onClick={() => send({ t: 'bots', on: !room.bots })}><b>Bottar</b><i /></button>
       {room.game ? (!room.bots && n > 0 ? <p class="hintp">Bottarna spelar klart och försvinner sedan.</p> : room.bots && !n ? <p class="hintp">Bottarna kommer med i nästa spel.</p> : null)
-        : room.bots && <button class="chipb add" onClick={() => send({ t: 'bot' })}>Lägg till en bot</button>}
+        : room.bots && <div class="step"><Btn disabled={!n} onClick={() => send({ t: 'unbot' })}>− Bot</Btn><b>{plural(n, 'bot', 'bottar')}</b><Btn disabled={room.players.length >= 16} onClick={() => send({ t: 'bot' })}>+ Bot</Btn></div>}
       {room.bots && n > 0 && <div class="seg" role="group" aria-label="Bottarnas nivå">{BOT_LV.map(([k, l]) => <button key={k} class={cx(room.players.every((p) => !p.bot || p.lv === k) && 'on')} onClick={() => send({ t: 'botlv', lv: k })}>{l}</button>)}</div>}
     </div>
   );

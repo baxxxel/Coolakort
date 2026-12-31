@@ -160,6 +160,7 @@ for (const g of GAMES) {
   ok(fails({ t: 'start' }) && !room.r.game, 'för få spelare');
   act({ t: 'bots', on: true }); act({ t: 'start' }); room.r.game!.s.over = { winners: [a], rows: [] }; act({ t: 'bots', on: false });
   ok(fails({ t: 'start' }) && room.r.game && n() === 2, 'misslyckad omstart ändrar inget');
+  { const n0 = n(); room.handle(a, { t: 'end' }, now); act({ t: 'bots', on: true }); const m0 = n(); act({ t: 'bot' }); ok(n() === m0 + 1, 'plus bot'); act({ t: 'unbot' }); act({ t: 'unbot' }); ok(n() === m0 - 1, 'minus bot'); while (n()) act({ t: 'unbot' }); ok(fails({ t: 'unbot' }) && room.r.bots, 'inga bottar kvar att ta bort'); while (n() < Math.max(n0, 2)) act({ t: 'bot' }); }
   // Nivåer
   act({ t: 'botlv', lv: 3 }); ok(room.r.players.filter((p) => p.bot).every((p) => p.lv === 3) && fails({ t: 'botlv', lv: 9 }), 'nivå på alla');
   const x = room.r.players.find((p) => p.bot)!; act({ t: 'botlv', lv: 1, pid: x.id }); ok(x.lv === 1, 'nivå på en');

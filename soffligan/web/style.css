@@ -183,3 +183,15 @@ details{color:var(--mint)}summary{font-weight:700;color:var(--paper);padding:8px
 .nums.three .chipb{font-size:15px;line-height:1.1;text-align:center}
 .people.long .person>span.tight{font-size:11px;letter-spacing:-.02em}.vemb .people.long .person>span.tight{font-size:14px}
 .people.long .person>span{overflow-wrap:normal}
+
+/* ---------- Kort som solfjäder ---------- */
+.vy{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px;font-weight:600}.vy svg{width:26px;fill:none;stroke:currentColor;stroke-width:1.8}
+.handbar{flex-wrap:wrap;gap:4px 12px}
+.vifta{position:relative;transition:height .15s}.vifta .cardslot{position:absolute;width:78px;transform-origin:50% 50%}.vifta .card,.vifta .tile{--w:78px}
+.vifta .card.on,.vifta .tile.on{transform:translateY(-32px)}.vifta .card.can{box-shadow:0 0 0 3px var(--mint),0 0 0 4px #0F4032}.vifta .card.can.on{box-shadow:0 0 0 4px var(--mustard)}
+.vifta .card b{font-size:27px}.vifta .card .ix{left:3px;top:3px;min-width:25px}.vifta .card .ix i{font-size:20px}.vifta .card .pip{font-size:46px}
+.vifta .tile{align-items:flex-start;justify-content:flex-start;padding:26px 0 0 8px}.vifta .tile b{font-size:27px}.vifta .tile .mk{left:9px;top:8px}.vifta .tile small{display:none}.vifta .tile .stop{width:24px}
+.vifta.free .cardslot{touch-action:none;cursor:grab}.vifta.free *{user-select:none;-webkit-user-select:none}.vifta .cardslot.held{z-index:60!important}
+.valt{display:flex;align-items:center;gap:14px}
+.step{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;align-items:center;text-align:center}.step b{font-size:19px}
+.game{overflow-x:clip}

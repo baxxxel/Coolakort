@@ -26,6 +26,8 @@ export const cx = (...a: any[]) => a.filter(Boolean).join(' ');
 
 const SUIT: Record<string, string> = { S: '♠', H: '♥', R: '♦', K: '♣' };
 const RANK: Record<number, string> = { 11: 'Kn', 12: 'D', 13: 'K', 14: 'E' };
+const VAL: Record<number, string> = { 11: 'knekt', 12: 'dam', 13: 'kung', 14: 'ess' };
+export const cardName = (c: string) => `${{ S: 'spader', H: 'hjärter', R: 'ruter', K: 'klöver' }[c[0]]} ${VAL[parseInt(c.slice(1), 10)] ?? parseInt(c.slice(1), 10)}`;
 export function Card({ c, on, dim, can, onClick, size = '' }: { c: string; on?: boolean; can?: boolean; dim?: boolean; onClick?: () => void; size?: string }) {
   if (!c || c === '?') return <div class={cx('card back', size)} />;
   const s = c[0], r = parseInt(c.slice(1), 10), T: any = onClick ? 'button' : 'div';

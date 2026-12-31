@@ -10,8 +10,8 @@ const U = ({ c, color, ...r }: any) => { const f = FACE[c.v] ?? [c.v]; return <T
 const sistaRows = (v: any) => [...v.pids].sort((a: string, b: string) => v.scores[b] - v.scores[a]).map((pid: string) => ({ pid, txt: v.scores[pid], sub: pid === v.out ? 'Gick ut' : `${v.counts[pid]} kort kvar`, hot: pid === v.out }));
 
 export function SistaPhone({ v, room, me, send, myTurn }: PhoneProps) {
-  const [wild, setWild] = useState<number | null>(null);
-  useEffect(() => setWild(null), [v.turn, v.phase]);
+  const [wild, setWild] = useState<number | null>(null), [sel, setSel] = useState<any>(null);
+  useEffect(() => { setWild(null); setSel(null); }, [v.turn, v.phase]);
   if (v.phase === 'roundEnd') return <><Scores room={room} rows={sistaRows(v)} title={`Runda ${v.round} av ${v.rounds}`} /><Next send={send} label="Nästa runda" /></>;
   const play = (c: any) => (c.c === 'w' ? setWild(c.id) : send({ t: 'play', id: c.id }));
   const armed = v.safe === me, canSay = (myTurn && v.hand.length === 2 && v.playable.length > 0) || v.vuln === me;
@@ -20,8 +20,10 @@ export function SistaPhone({ v, room, me, send, myTurn }: PhoneProps) {
       <div class="topcard"><U c={v.top} color={v.color} size="lg" /><div>{myTurn ? <Say big>Din tur</Say> : <Turn room={room} id={v.turn} />}{v.last && <small>{v.last}</small>}{v.pending > 0 && <b>Lägg ett likadant kort eller ta upp {v.pending}</b>}</div></div>
       {v.vuln && v.vuln !== me && <Btn kind="alarm" onClick={() => send({ t: 'catch' })}>Sätt dit {P(room, v.vuln).name}!</Btn>}
       {canSay && <Btn kind={armed ? 'done' : 'alarm'} disabled={armed} onClick={() => send({ t: 'uno' })}>{armed ? 'Sagt! Lägg ditt kort' : 'Uno!'}</Btn>}
-      <Hand id={room.code + room.game!.key + v.round} kind="sista" cards={v.hand as any[]} keyOf={(c) => String(c.id)} modes={[['Färg', (cs) => [...cs].sort((a, b) => 'rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c) || a.v.localeCompare(b.v))], ['Tecken', (cs) => [...cs].sort((a, b) => a.v.localeCompare(b.v) || 'rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c))]]} render={(c) => <U c={c} dim={myTurn && !v.playable.includes(c.id)} on={c.id === v.drawn || c.id === wild} onClick={v.playable.includes(c.id) ? () => play(c) : undefined} />} />
-      {myTurn && (wild !== null ? (
+      <Hand id={room.code + room.game!.key + v.round} kind="sista" cards={v.hand as any[]} keyOf={(c) => String(c.id)} modes={[['Färg', (cs) => [...cs].sort((a, b) => 'rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c) || a.v.localeCompare(b.v))], ['Tecken', (cs) => [...cs].sort((a, b) => a.v.localeCompare(b.v) || 'rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c))]]} render={(c, fan) => <U c={c} dim={myTurn && !v.playable.includes(c.id)} on={c.id === v.drawn || c.id === wild || c.id === sel?.id} onClick={v.playable.includes(c.id) ? () => (fan ? (setWild(null), setSel(sel?.id === c.id ? null : c)) : play(c)) : undefined} />} />
+      {myTurn && (sel && wild === null ? (
+        <Actions><div class="valt"><U c={sel} size="sm" /><Say>Vill du lägga det här kortet?</Say></div><div class="row3"><Btn kind="quiet" onClick={() => setSel(null)}>Ångra</Btn><Btn kind="main" onClick={() => play(sel)}>{sel.c === 'w' ? 'Välj färg' : 'Lägg kortet'}</Btn></div></Actions>
+      ) : wild !== null ? (
         <Actions><Say>Vilken färg?</Say><div class="nums four">{COL.map(([k, n]) => <button key={k} class={cx('btn', 'c-' + k)} onClick={() => send({ t: 'play', id: wild, color: k })}>{n}</button>)}</div></Actions>
       ) : (
         <Actions>{v.drawn !== null ? <Btn onClick={() => send({ t: 'pass' })}>Behåll kortet</Btn> : <Btn kind={v.playable.length ? '' : 'main'} onClick={() => send({ t: 'draw' })}>{v.pending ? `Ta upp ${v.pending}` : 'Ta ett kort'}</Btn>}</Actions>
