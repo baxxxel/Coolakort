@@ -81,7 +81,8 @@ export const isInt = (n: any, lo: number, hi: number): n is number => Number.isI
 /** Vanlig kortlek: färg S/H/R/K (spader, hjärter, ruter, klöver) + valör 2–14. */
 export type Card = string;
 export const suit = (c: Card) => c[0];
-export const rank = (c: Card) => +c.slice(1);
+/** Kort ur en andra lek slutar på b, till exempel H7b. */
+export const rank = (c: Card) => parseInt(c.slice(1), 10);
 export const deck52 = (): Card[] =>
   ['S', 'H', 'R', 'K'].flatMap((s) => Array.from({ length: 13 }, (_, i) => s + (i + 2)));
 export const sortCards = (cs: Card[]) => cs.sort((a, b) => 'SHKR'.indexOf(suit(a)) - 'SHKR'.indexOf(suit(b)) || rank(b) - rank(a));

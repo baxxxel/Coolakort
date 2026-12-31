@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import qrcode from 'qrcode-generator';
 import type { View } from '../src/core';
 import { byId } from '../src/games';
+import { Speaker, soundFor } from './audio';
 import { UI } from './games';
 import { connected, newRoomCode, store, useRoom } from './net';
 import { Dot, P, Say, Scores, cx, plural, sides } from './ui';
@@ -22,15 +23,7 @@ const Qr = ({ url }: { url: string }) => {
   return <svg class="qr" viewBox={`-3 -3 ${n + 6} ${n + 6}`} shape-rendering="crispEdges" role="img" aria-label="QR-kod till rummet"><rect x="-3" y="-3" width={n + 6} height={n + 6} fill="#FBEFD5" /><path d={d} fill="#17352F" /></svg>;
 };
 
-let ac: AudioContext | null = null;
-function beep(notes: [number, number][]) {
-  if (!ac || ac.state !== 'running') return;
-  for (const [f, at] of notes) {
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
-    o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.32);
-  }
-}
+const speaker = new Speaker();
 /** Hindrar skärmsläckaren: wake lock där det finns, annars en liten osynlig video. */
 function keepAwake() {
   const lock = () => (navigator as any).wakeLock?.request('screen').catch(() => {});
@@ -49,7 +42,7 @@ function App() {
   useEffect(() => { if (!code && connected) fresh(); }, [code]);
   useEffect(() => {
     keepAwake();
-    const go = () => { ac ??= new AudioContext(); ac.resume(); if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); };
+    const go = () => { speaker.start(); if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); };
     addEventListener('click', go); addEventListener('keydown', go);
     return () => { removeEventListener('click', go); removeEventListener('keydown', go); };
   }, []);
@@ -61,9 +54,12 @@ function Screen({ code, gone }: { code: string; gone: () => void }) {
   useEffect(() => { if (status === 'gone') gone(); }, [status]);
   const g = room?.game, over = !!g?.v.over, [result, setResult] = useState(false);
   // Visa sista draget en stund innan resultatet.
-  useEffect(() => { setResult(false); if (!over) return; const t = setTimeout(() => { setResult(true); beep([[523, 0], [659, 0.14], [784, 0.28], [1047, 0.42]]); }, 2600); return () => clearTimeout(t); }, [over, g?.key]);
+  useEffect(() => { setResult(false); if (!over) return; const t = setTimeout(() => { setResult(true); speaker.fx('win'); }, 2600); return () => clearTimeout(t); }, [over, g?.key]);
+  const snd = room?.sound; useEffect(() => { if (snd) speaker.apply(snd as any); }, [snd?.fx, snd?.music, snd?.vol]);
+  const prev = useRef<any>(null);
+  useEffect(() => { const p = prev.current; if (g && p && p.key === g.key) { const n = soundFor(g.id, p.v, g.v); if (n) speaker.fx(n); } prev.current = g; }, [g?.v]);
   const turn = g?.waiting.length === 1 ? g.waiting[0] : '';
-  useEffect(() => { if (turn) beep([[440, 0]]); }, [turn, g?.key]);
+  useEffect(() => { if (turn) speaker.fx('turn', 0.6); }, [turn, g?.key]);
   if (!room) return <div class="center"><h1 class="logo">Soffligan</h1><Say big>Ansluter</Say></div>;
   const url = `${location.origin}/spela/?k=${code}`;
   if (!g) return <><Lobby room={room} url={url} />{status !== 'open' && <div class="lost">Ansluter igen</div>}<Drinks room={room} /></>;
@@ -107,7 +103,7 @@ function Drinks({ room }: { room: View }) {
   const seen = useRef<number | null>(null), [q, setQ] = useState<View['feed'][]>([]);
   const top = room.feed.length ? room.feed[room.feed.length - 1].id : 0;
   useEffect(() => { if (seen.current !== null) { const n = room.feed.filter((f) => f.id > seen.current!); if (n.length) setQ((x) => [...x, n].slice(-4)); } seen.current = Math.max(seen.current ?? 0, top); }, [top]);
-  useEffect(() => { if (!q.length) return; beep([[330, 0], [494, 0.12]]); const t = setTimeout(() => setQ((x) => x.slice(1)), q[0].some((f) => f.kind === 'dare' || f.kind === 'water') ? 6000 : 3800); return () => clearTimeout(t); }, [q[0]]);
+  useEffect(() => { if (!q.length) return; speaker.fx('skal'); const t = setTimeout(() => setQ((x) => x.slice(1)), q[0].some((f) => f.kind === 'dare' || f.kind === 'water') ? 6000 : 3800); return () => clearTimeout(t); }, [q[0]]);
   if (!q.length || !room.drink.on) return null;
   return <div class="drinks" key={q[0][0].id}>{crowd(q[0]).map((c) => <div key={c.id} class="water"><b>{c.who.length} personer dricker {c.n}</b><span>{c.who.map((p) => P(room, p).name).join(', ')}. {c.reason}</span></div>)}{q[0].filter((f) => !crowd(q[0]).some((c) => c.ids.includes(f.id))).slice(0, 6).map((f) => f.kind === 'water' ? <div key={f.id} class="water"><b>Vattenpaus!</b><span>Alla tar ett glas vatten</span></div> : <div key={f.id}><Dot p={P(room, f.pid!)} size={44} /><b>{P(room, f.pid!).name} {f.kind === 'drink' ? `dricker ${f.n}` : 'får en utmaning'}</b><span>{f.kind === 'dare' ? f.text : f.from ? `Från ${P(room, f.from).name}` : f.reason}</span></div>)}</div>;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { FARG, Hand, VALOR } from '../hand';
 import { Actions, BoardProps, Btn, Card, Next, P, PhoneProps, Say, Scores, Table, Turn, cx } from '../ui';
 
 // ---------- Plump ----------
@@ -17,7 +18,7 @@ export function PlumpPhone({ v, room, me, send, myTurn }: PhoneProps) {
     <>
       <div class="facts"><span>Kort <b>{v.size}</b></span><span>Ditt bud <b>{v.bids[me] ?? '–'}</b></span><span>Tagit <b>{v.taken[me]}</b></span><span>Poäng <b>{v.scores[me]}</b></span></div>
       {v.others && <div class="hand">{Object.entries(v.others).map(([p, c]) => <div class="lab" key={p}><Card c={c as string} /><small>{P(room, p).name}</small></div>)}</div>}
-      <div class="hand">{v.hand.map((c: string, i: number) => <Card key={c + i} c={c} on={sel === c} dim={v.phase === 'play' && myTurn && !v.legal.includes(c)} onClick={v.phase === 'play' && myTurn && v.legal.includes(c) ? () => (sel === c ? send({ t: 'play', c }) : setSel(c)) : undefined} />)}</div>
+      {v.blind ? <div class="hand"><Card c="?" /></div> : <Hand id={room.code + room.game!.key + v.ri} kind="plump" cards={v.hand as string[]} keyOf={(c) => c} modes={[FARG, VALOR]} render={(c) => <Card c={c} on={sel === c} dim={v.phase === 'play' && myTurn && !v.legal.includes(c)} onClick={v.phase === 'play' && myTurn && v.legal.includes(c) ? () => (sel === c ? send({ t: 'play', c }) : setSel(c)) : undefined} />} />}
       {bidding && myTurn ? (
         <Actions>
           <Say>Hur många stick tar du? {v.forbidden !== null && v.forbidden <= v.size && `Du får inte bjuda ${v.forbidden}.`}</Say>

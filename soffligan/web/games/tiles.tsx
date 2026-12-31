@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { fits } from '../../src/games/faser';
+import { Hand } from '../hand';
 import { Actions, BoardProps, Btn, Next, P, PhoneProps, Say, Scores, Stop, Table, Tile, Turn, cx } from '../ui';
 
 // ---------- Sista kortet ----------
@@ -19,7 +20,7 @@ export function SistaPhone({ v, room, me, send, myTurn }: PhoneProps) {
       <div class="topcard"><U c={v.top} color={v.color} size="lg" /><div>{myTurn ? <Say big>Din tur</Say> : <Turn room={room} id={v.turn} />}{v.last && <small>{v.last}</small>}{v.pending > 0 && <b>Lägg ett likadant kort eller ta upp {v.pending}</b>}</div></div>
       {v.vuln && v.vuln !== me && <Btn kind="alarm" onClick={() => send({ t: 'catch' })}>Sätt dit {P(room, v.vuln).name}!</Btn>}
       {canSay && <Btn kind={armed ? 'done' : 'alarm'} disabled={armed} onClick={() => send({ t: 'uno' })}>{armed ? 'Sagt! Lägg ditt kort' : 'Sista kortet!'}</Btn>}
-      <div class="hand scroll">{v.hand.map((c: any) => <U key={c.id} c={c} dim={myTurn && !v.playable.includes(c.id)} on={c.id === v.drawn || c.id === wild} onClick={v.playable.includes(c.id) ? () => play(c) : undefined} />)}</div>
+      <Hand id={room.code + room.game!.key + v.round} kind="sista" cards={v.hand as any[]} keyOf={(c) => String(c.id)} modes={[['Färg', (cs) => [...cs].sort((a, b) => 'rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c) || a.v.localeCompare(b.v))], ['Tecken', (cs) => [...cs].sort((a, b) => a.v.localeCompare(b.v) || 'rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c))]]} render={(c) => <U c={c} dim={myTurn && !v.playable.includes(c.id)} on={c.id === v.drawn || c.id === wild} onClick={v.playable.includes(c.id) ? () => play(c) : undefined} />} />
       {myTurn && (wild !== null ? (
         <Actions><Say>Vilken färg?</Say><div class="nums four">{COL.map(([k, n]) => <button key={k} class={cx('btn', 'c-' + k)} onClick={() => send({ t: 'play', id: wild, color: k })}>{n}</button>)}</div></Actions>
       ) : (
@@ -63,7 +64,7 @@ export function FaserPhone({ v, room, me, send, myTurn }: PhoneProps) {
   return (
     <>
       <div class="goal"><b>Fas {v.goal[me].no}</b><span>{v.goal[me].text}</span>{v.laid[me] && <em>Ligger ute</em>}</div>
-      <div class="hand scroll">{v.hand.map((c: any) => <F key={c.id} c={c} on={sel.includes(c.id)} onClick={() => tog(c.id)} />)}</div>
+      <Hand id={room.code + room.game!.key + v.round} kind="faser" cards={v.hand as any[]} keyOf={(c) => String(c.id)} modes={[['Tal', (cs) => [...cs].sort((a, b) => (a.n || 12.5) - (b.n || 12.5) || a.c.localeCompare(b.c))], ['Färg', (cs) => [...cs].sort((a, b) => 'rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c) || a.n - b.n)]]} render={(c) => <F c={c} on={sel.includes(c.id)} onClick={() => tog(c.id)} />} />
       <Groups v={v} room={room} sel={act && v.laid[me] ? one : null} onHit={(p: string, g: number) => send({ t: 'hit', id: one.id, pid: p, g })} />
       {myTurn && v.phase === 'draw' ? (
         <Actions><Say>Ta ett kort</Say><div class="draws"><button onClick={() => send({ t: 'draw', from: 'deck' })}><Tile c="back" label="" size="lg" /><span>Leken</span></button>{v.top && <button disabled={v.top.n === 13} onClick={() => send({ t: 'draw', from: 'discard' })}><F c={v.top} size="lg" /><span>Slänghögen</span></button>}</div></Actions>

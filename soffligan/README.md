@@ -2,7 +2,7 @@
 
 Spelhubb för TV och mobil. TV:n visar brädet på `/tv`, mobilerna går med på `/spela` med en kod på fyra bokstäver.
 
-Spel: Våglängd, Plump, Sista kortet (Uno-regler), Tio faser (Phase 10-regler), Poker, Blackjack, Fyra i rad, Sänka skepp, Vem är det?
+Spel: Våglängd, Plump, Sista kortet (Uno-regler), Tio faser (Phase 10-regler), Finns i sjön, Trappan (Skip-Bo-regler), 500, Gin rummy, Poker, Blackjack, Fyra i rad, Sänka skepp, Vem är det?
 
 ## Var allt ligger
 
@@ -39,6 +39,8 @@ Checka sedan in `web/`, `/tv` och `/spela`.
 - `src/core.ts` rummet: spelare, värd, bottar av och på, dryckesläge.
 - `src/worker.ts` Cloudflare Worker och ett Durable Object per rum.
 - `web/` TV-vyn (`board.tsx`), mobilvyn (`phone.tsx`) och skärmarna per spel (`games/`).
+- `web/audio.ts` spelljud och musik, skapas direkt i TV:ns webbläsare.
+- `web/hand.tsx` spelhanden med sortering, lås och egen ordning.
 - `test/sim.ts` spelar hela partier med bottar: `npm test`.
 
 Nytt spel: skriv logiken i `src/games/`, lägg till den i `src/games/index.ts` och skärmarna i `web/games/index.ts`.

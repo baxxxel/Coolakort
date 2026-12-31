@@ -25,7 +25,7 @@ const SUIT: Record<string, string> = { S: '♠', H: '♥', R: '♦', K: '♣' };
 const RANK: Record<number, string> = { 11: 'Kn', 12: 'D', 13: 'K', 14: 'E' };
 export function Card({ c, on, dim, onClick, size = '' }: { c: string; on?: boolean; dim?: boolean; onClick?: () => void; size?: string }) {
   if (!c || c === '?') return <div class={cx('card back', size)} />;
-  const s = c[0], r = +c.slice(1), T: any = onClick ? 'button' : 'div';
+  const s = c[0], r = parseInt(c.slice(1), 10), T: any = onClick ? 'button' : 'div';
   return (
     <T class={cx('card', size, (s === 'H' || s === 'R') && 'red', on && 'on', dim && 'dim')} onClick={onClick} aria-label={`${{ S: 'Spader', H: 'Hjärter', R: 'Ruter', K: 'Klöver' }[s]} ${RANK[r] ?? r}`}>
       <b>{RANK[r] ?? r}</b><i>{SUIT[s] + '\uFE0E'}</i>

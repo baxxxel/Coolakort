@@ -13,6 +13,7 @@ export const LEVELS = {
   calm: { name: 'Lugnt', hint: 'Hälften så många klunkar', scale: 0.5 },
   normal: { name: 'Vanligt', hint: 'Alla klunkar räknas', scale: 1 },
 };
+export const MUSIC: [string, string][] = [['off', 'Av'], ['soffa', 'Soffjazz'], ['disco', 'Disco'], ['arkad', 'Arkad'], ['lofi', 'Lofi'], ['spanning', 'Spänning']];
 const WATER_EVERY = 30 * 60_000, MAX_PLAYERS = 16;
 
 export interface Player {
@@ -26,6 +27,7 @@ export interface RoomState {
   game: { id: string; s: Base; key: number } | null;
   sel: string; opts: Record<string, Record<string, any>>; seats: string[] | null;
   drink: { on: boolean; level: keyof typeof LEVELS; water: number };
+  sound: { fx: boolean; music: string; vol: number };
   feed: Feed[]; gives: { id: number; pid: string; n: number; reason: string }[];
   played: Record<string, number>; lastWinners: string[]; trophies: Record<string, number>;
   /** Bottar på eller av. benched: de som väntar tills bottar slås på igen. */
@@ -34,7 +36,7 @@ export interface RoomState {
 }
 export const newRoom = (code: string, now: number): RoomState => ({
   code, players: [], host: null, nid: 1, game: null, sel: GAMES[0].id, opts: {}, seats: null,
-  drink: { on: false, level: 'calm', water: 0 }, feed: [], gives: [], played: {}, lastWinners: [], trophies: {}, bots: false, benched: [], touched: now,
+  drink: { on: false, level: 'calm', water: 0 }, sound: { fx: true, music: 'off', vol: 2 }, feed: [], gives: [], played: {}, lastWinners: [], trophies: {}, bots: false, benched: [], touched: now,
 });
 
 export class Room {
@@ -140,6 +142,12 @@ export class Room {
         host();
         if (typeof m.on === 'boolean') { if (m.on && !r.drink.on) r.drink.water = now + WATER_EVERY; r.drink.on = m.on; if (!m.on) r.gives = []; }
         if (m.level in LEVELS) r.drink.level = m.level;
+        return;
+      case 'sound':
+        host(); r.sound ??= { fx: true, music: 'off', vol: 2 };
+        if (typeof m.fx === 'boolean') r.sound.fx = m.fx;
+        if (MUSIC.some((x) => x[0] === m.music)) r.sound.music = m.music;
+        if ([1, 2, 3].includes(m.vol)) r.sound.vol = m.vol;
         return;
       case 'give': {
         const g = r.gives.find((x) => x.id === m.id && x.pid === pid); must(g, 'Redan utdelat');
@@ -255,7 +263,7 @@ export class Room {
         id: p.id, name: p.name, color: p.color, bot: !!p.bot, auto: !!p.auto, dry: !!p.dry, gone: !!p.gone, sips: p.sips, on: !!p.bot || this.online(p.id), wins: r.trophies[p.id] ?? 0,
       })),
       sel: r.sel, opts: this.options(r.sel), seats: this.seats(),
-      bots: r.bots, drink: { on: r.drink.on, level: r.drink.level },
+      bots: r.bots, sound: r.sound ?? { fx: true, music: 'off', vol: 2 }, drink: { on: r.drink.on, level: r.drink.level },
       feed: r.feed, gives: r.gives.filter((x) => pid === null || x.pid === pid),
       game: g ? { id: g.id, key: g.key, v: byId[g.id].view(g.s, pid), waiting: g.s.over ? [] : byId[g.id].waiting(g.s) } : null,
     };
