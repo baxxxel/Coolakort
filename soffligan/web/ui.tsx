@@ -23,11 +23,11 @@ export const cx = (...a: any[]) => a.filter(Boolean).join(' ');
 
 const SUIT: Record<string, string> = { S: '♠', H: '♥', R: '♦', K: '♣' };
 const RANK: Record<number, string> = { 11: 'Kn', 12: 'D', 13: 'K', 14: 'E' };
-export function Card({ c, on, dim, onClick, size = '' }: { c: string; on?: boolean; dim?: boolean; onClick?: () => void; size?: string }) {
+export function Card({ c, on, dim, can, onClick, size = '' }: { c: string; on?: boolean; can?: boolean; dim?: boolean; onClick?: () => void; size?: string }) {
   if (!c || c === '?') return <div class={cx('card back', size)} />;
   const s = c[0], r = parseInt(c.slice(1), 10), T: any = onClick ? 'button' : 'div';
   return (
-    <T class={cx('card', size, (s === 'H' || s === 'R') && 'red', on && 'on', dim && 'dim')} onClick={onClick} aria-label={`${{ S: 'Spader', H: 'Hjärter', R: 'Ruter', K: 'Klöver' }[s]} ${RANK[r] ?? r}`}>
+    <T class={cx('card', size, (s === 'H' || s === 'R') && 'red', on && 'on', can && 'can', dim && 'dim')} onClick={onClick} aria-label={`${{ S: 'Spader', H: 'Hjärter', R: 'Ruter', K: 'Klöver' }[s]} ${RANK[r] ?? r}`}>
       <span class="ix"><b>{RANK[r] ?? r}</b><i>{SUIT[s] + '\uFE0E'}</i></span><i class="pip">{SUIT[s] + '\uFE0E'}</i>
     </T>
   );

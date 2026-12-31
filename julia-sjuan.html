@@ -281,7 +281,7 @@ input::placeholder{color:#8A7660}
     <button class="btn-end-game" onclick="openDlg('d-endconf')">Avsluta</button>
   </div>
   <div id="sjuan-bar" class="sjuan-bar" style="display:none">
-    <div class="sjuan-bar-title">Extrapoäng – måste passa</div>
+    <div class="sjuan-bar-title">Extrapoäng när man måste passa</div>
     <div class="sjuan-players" id="sjuan-players"></div>
   </div>
   <div class="tbl-scroll">
@@ -381,11 +381,11 @@ input::placeholder{color:#8A7660}
 
 /* ── ROUND DEFINITIONS ── */
 const ROUNDS = [
-  { id:'ta-stick',   label:'Ta stick',       sub:'1p per stick',          type:'stick',  sign:+1 },
-  { id:'inte-stick', label:'Inte ta stick',  sub:'-1p per stick man tar', type:'stick',  sign:-1 },
-  { id:'damer',      label:'Inte ta damer',  sub:'3p per dam',            type:'damer'         },
-  { id:'kungar',     label:'♣K & ♥2',       sub:'6p per kort',           type:'kungar'        },
-  { id:'sjuan',      label:'Sjuan',          sub:'1p per kort + extra',   type:'sjuan'         },
+  { id:'inte-stick', label:'Inte ta stick',      sub:'+1p per stick',         type:'stick',  sign:+1 },
+  { id:'damer',      label:'Inte ta damer',      sub:'+3p per dam',           type:'damer'         },
+  { id:'kungar',     label:'♣K & sista sticket', sub:'+6p för varje',         type:'kungar'        },
+  { id:'ta-stick',   label:'Ta stick',           sub:'−1p per stick',         type:'stick',  sign:-1 },
+  { id:'sjuan',      label:'Sjuan',              sub:'1p per pass och kort kvar', type:'sjuan'     },
 ];
 
 const CHART_COLORS = ['#e8c97a','#5b9cf6','#6bcf8a','#e05c5c','#c47ef5','#f0a84a','#5dd8d8','#f57eb6'];
@@ -674,7 +674,7 @@ function openPicker(ri, pid) {
   opts.vals.forEach(v => {
     const btn = document.createElement('button');
     btn.className = 'pick-btn' + (v<0?' neg':'') + (opts.kungar&&v>0?' special':'');
-    if (opts.kungar && v===6)  btn.innerHTML = '♣K<br>eller ♥2<br><small>+6</small>';
+    if (opts.kungar && v===6)  btn.innerHTML = '♣K eller<br>sista sticket<br><small>+6</small>';
     else if (opts.kungar && v===12) btn.innerHTML = 'Båda<br><small>+12</small>';
     else btn.textContent = (v>0?'+':'') + v;
     btn.addEventListener('click', (function(val){ return ()=>selectScore(val); })(v));
