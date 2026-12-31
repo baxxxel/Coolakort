@@ -11,7 +11,7 @@ for (const g of GAMES.filter((x) => !x.people && ( !process.argv[3] || process.a
     let pts = 0;
     for (let seed = 0; seed < N; seed++) {
       let now = 1e12; const room = new Room(newRoom('NIVA', now), rngOf(seed * 31 + hi), () => true);
-      const n = ['vaglangd', 'plump', 'poker', 'faser', 'julia', 'bluff', 'flip', 'buzz', 'flock', 'rapp'].includes(g.id) ? 4 : 2; for (let i = 0; i < n; i++) room.join('token-token-token-' + i, 'S' + i, '', now);
+      const n = ['vaglangd', 'plump', 'tarta', 'poker', 'faser', 'julia', 'bluff', 'flip', 'buzz', 'flock', 'rapp'].includes(g.id) ? 4 : 2; for (let i = 0; i < n; i++) room.join('token-token-token-' + i, 'S' + i, '', now);
       const h = room.r.players[0].id, lv = (p: string) => ((room.r.players.findIndex((x) => x.id === p) + seed) % 2 ? hi : lo);
       room.handle(h, { t: 'select', id: g.id }, now); room.handle(h, { t: 'start' }, now);
       for (let k = 0; !room.r.game!.s.over && k < 20000; k++) {

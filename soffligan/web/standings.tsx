@@ -21,6 +21,7 @@ function rows(id: string, v: any): { low?: boolean; unit: string; of: (p: string
     case 'klotter': return { unit: 'klara', of: (p) => +v.done.includes(p) };
     case 'bluff': return { low: true, unit: 'kort', of: (p) => v.counts[p] };
     case 'flip': return { unit: 'p', of: (p) => v.scores[p], sub: (p) => `${v.sum[p]} i rundan` };
+    case 'tarta': return { unit: 'frågor', of: (p) => v.log.filter((e: any) => e.by === p).length, sub: (p) => (v.out.includes(p) ? 'Ute' : 'Med') };
     case 'burken': return { unit: 'kort', of: (p) => (v.dead.includes(p) ? 0 : v.counts[p]), sub: (p) => (v.dead.includes(p) ? 'Ute' : 'Kvar') };
     case 'kvarter': return { unit: 'hela kvarter', of: (p) => v.fulls[p], sub: (p) => `${v.sums[p]}M i banken` };
     case 'fyra': case 'vem': return { unit: 'v', of: (p) => v.wins[p] };
