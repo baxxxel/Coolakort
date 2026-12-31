@@ -95,14 +95,15 @@ function finish(s: S, ctx: any) {
 export const poker: Game<S> = {
   id: 'poker', name: 'Poker', min: 2, max: 10,
   blurb: 'Texas hold’em med dina kort på mobilen och bordet på TV:n.',
-  rules: ['Texas hold’em utan gräns. Alla börjar med 1 000 marker.', 'Mörkarna börjar på 10 och 20 och dubblas efter hand.', 'Sist kvar vinner, eller den som har mest när händerna är slut.'],
+  rules: ['Texas hold’em utan gräns. Ni väljer hur många marker alla börjar med.', 'Mörkarna börjar på 10 och 20 och dubblas efter hand.', 'Sist kvar vinner, eller den som har mest när händerna är slut.'],
   drinkRules: ['Förlorad visning: 1 klunk', 'Slut på marker: 2 klunkar', 'Stor pott: dela ut 1 klunk'],
   options: [
+    { id: 'cash', label: 'Startpengar', choices: [[500, '500'], [1000, '1 000'], [2000, '2 000'], [5000, '5 000'], [10000, '10 000']], def: 1000 },
     { id: 'hands', label: 'Längd', choices: [[10, '10 händer'], [20, '20 händer'], [999, 'Tills en är kvar']], def: 20 },
     { id: 'every', label: 'Dubbla mörkarna', choices: [[5, 'Var 5:e hand'], [8, 'Var 8:e hand'], [999, 'Aldrig']], def: 8 },
   ],
   init(pids, o, ctx) {
-    const s = { pids, stacks: fromPids(pids, () => 1000), button: pids[Math.floor(ctx.rng() * pids.length)], hand: 0, maxHands: +o.hands, every: +o.every, busted: [] } as unknown as S;
+    const s = { pids, stacks: fromPids(pids, () => +o.cash), button: pids[Math.floor(ctx.rng() * pids.length)], hand: 0, maxHands: +o.hands, every: +o.every, busted: [] } as unknown as S;
     deal(s, ctx);
     return s;
   },

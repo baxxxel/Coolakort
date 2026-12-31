@@ -145,7 +145,7 @@ function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host:
       <h2 class="title">{host ? 'Välj spel' : g.name}</h2>
       {host ? <div class="games">{GAMES.map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
       <Say>{g.blurb}</Say>
-      {host && g.options.map((o) => <div class="opt" key={g.id + o.id}><span>{o.label}</span><div class="seg">{o.choices.map(([k, l]) => <button key={k} class={cx(room.opts[o.id] === k && 'on')} onClick={() => send({ t: 'opt', k: o.id, v: k })}>{l}</button>)}</div></div>)}
+      {host && g.options.map((o) => <div class="opt" key={g.id + o.id}><span>{o.label}</span><div class={o.choices.length > 5 ? 'nums three' : 'seg'}>{o.choices.map(([k, l]) => <button key={k} class={cx(o.choices.length > 5 && 'chipb', room.opts[o.id] === k && 'on')} onClick={() => send({ t: 'opt', k: o.id, v: k })}>{l}</button>)}</div></div>)}
       <div class="opt"><span>{host && here.length > g.min ? 'Med i spelet, tryck för att ändra' : 'I rummet'}</span>
         <div class="chips">{here.map((p) => <button key={p.id} disabled={!host} class={cx('chipb', seats.includes(p.id) && 'on', !p.on && 'off')} onClick={() => send({ t: 'seat', pid: p.id })}><Dot p={p} size={24} />{p.name}{p.wins > 0 && <em>{p.wins} ★</em>}</button>)}</div></div>
       {host && <Control room={room} send={send} host={host} />}

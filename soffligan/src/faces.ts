@@ -1,6 +1,8 @@
 export interface Face {
-  name: string; sex: 'k' | 'm'; hair: 'svart' | 'brunt' | 'blont' | 'rött' | 'grått'; style: 'kort' | 'långt' | 'lockigt' | 'flint';
+  name: string; sex: 'k' | 'm'; hair: 'svart' | 'brunt' | 'blont' | 'rött' | 'grått' | 'rosa' | 'blått' | 'lila'; style: 'kort' | 'långt' | 'lockigt' | 'flint';
   eyes: 'blå' | 'bruna'; glasses?: 1; hat?: 1; beard?: 1; tache?: 1; ears?: 1; freckles?: 1; skin: number;
+  /** Rekvisita i de påhittade temana. */
+  keps?: 1; lurar?: 1; krona?: 1; cowboy?: 1; kock?: 1; solglas?: 1; lapp?: 1; mask?: 1; kedja?: 1; mick?: 1; fluga?: 1; slips?: 1; medalj?: 1;
 }
 const f = (name: string, sex: any, hair: any, style: any, eyes: any, skin: number, extra = ''): Face =>
   ({ name, sex, hair, style, eyes, skin, ...Object.fromEntries(extra.split(' ').filter(Boolean).map((k) => [k, 1])) });
@@ -45,4 +47,85 @@ export const QUESTIONS: { id: string; text: string; test: (f: Face) => boolean }
   { id: 's-långt', text: 'Har personen långt hår?', test: (f) => f.style === 'långt' },
   { id: 's-lockigt', text: 'Har personen lockigt hår?', test: (f) => f.style === 'lockigt' },
   { id: 's-flint', text: 'Är personen flintskallig?', test: (f) => f.style === 'flint' },
+];
+
+export const POPFOLK: Face[] = [
+  f('Stella Storm', 'k', 'svart', 'kort', 'blå', 1, 'keps glasses'),
+  f('Luna Lava', 'k', 'lila', 'långt', 'bruna', 3, 'glasses mick'),
+  f('Disco-Doris', 'k', 'brunt', 'långt', 'bruna', 1, 'lurar mick ears'),
+  f('Miss Månsken', 'k', 'brunt', 'kort', 'bruna', 1, 'solglas'),
+  f('Vera Volt', 'k', 'blått', 'långt', 'blå', 3, 'keps solglas kedja'),
+  f('Lady Lakrits', 'k', 'svart', 'kort', 'bruna', 1, 'glasses ears'),
+  f('Bella Bas', 'k', 'blont', 'långt', 'bruna', 4, 'lurar glasses'),
+  f('Nova Neon', 'k', 'rosa', 'långt', 'blå', 1, 'keps mick ears'),
+  f('Cleo Crush', 'k', 'blont', 'långt', 'blå', 2, 'glasses mick'),
+  f('Tuva Treble', 'k', 'svart', 'lockigt', 'bruna', 1, 'lurar kedja'),
+  f('Siri Synth', 'k', 'svart', 'kort', 'bruna', 0, 'glasses mick'),
+  f('Mimmi Moln', 'k', 'blått', 'lockigt', 'blå', 0, 'solglas mick'),
+  f('MC Mört', 'm', 'blont', 'kort', 'blå', 0, 'lurar solglas kedja'),
+  f('DJ Dimma', 'm', 'lila', 'kort', 'bruna', 0, 'lurar kedja beard tache'),
+  f('Kapten Kaos', 'm', 'rosa', 'flint', 'bruna', 3, 'glasses mick beard'),
+  f('Ronny Rök', 'm', 'svart', 'lockigt', 'blå', 1, 'solglas mick beard tache'),
+  f('Basse Bas', 'm', 'blont', 'kort', 'blå', 1, 'keps glasses beard'),
+  f('Lill-Flow', 'm', 'svart', 'lockigt', 'blå', 1, 'solglas tache'),
+  f('Tage Techno', 'm', 'blont', 'långt', 'blå', 1, 'keps glasses mick beard tache'),
+  f('Göran Groove', 'm', 'brunt', 'flint', 'bruna', 1, 'solglas mick'),
+  f('Kid Kola', 'm', 'blont', 'kort', 'bruna', 0, 'lurar mick beard tache ears'),
+  f('Arvid Autotune', 'm', 'blått', 'flint', 'bruna', 3, 'beard ears'),
+  f('Prins Polka', 'm', 'brunt', 'kort', 'bruna', 3, 'kedja beard tache'),
+  f('Nisse Noise', 'm', 'rosa', 'flint', 'blå', 0, 'solglas mick beard'),
+];
+
+export const FILMFOLK: Face[] = [
+  f('Agent Aska', 'k', 'rött', 'lockigt', 'bruna', 2, 'cowboy lapp fluga'),
+  f('Drottning Dolk', 'k', 'svart', 'långt', 'bruna', 2, 'krona lapp'),
+  f('Kapten Klara', 'k', 'brunt', 'långt', 'bruna', 3, ''),
+  f('Ninja Nora', 'k', 'grått', 'kort', 'bruna', 0, 'mask medalj'),
+  f('Sheriff Siv', 'k', 'brunt', 'långt', 'bruna', 2, 'cowboy solglas medalj'),
+  f('Doktor Dyster', 'k', 'brunt', 'lockigt', 'blå', 1, 'glasses'),
+  f('Rymd-Rut', 'k', 'grått', 'långt', 'blå', 3, 'glasses medalj ears'),
+  f('Grevinnan Grym', 'k', 'svart', 'kort', 'bruna', 4, 'krona'),
+  f('Lotta Laser', 'k', 'brunt', 'lockigt', 'bruna', 4, 'solglas fluga ears'),
+  f('Häxan Hilma', 'k', 'blont', 'kort', 'bruna', 0, 'glasses ears'),
+  f('Pilot Pia', 'k', 'grått', 'långt', 'bruna', 1, 'solglas fluga'),
+  f('Spion-Stina', 'k', 'rött', 'lockigt', 'blå', 4, 'mask medalj'),
+  f('Agent Allan', 'm', 'rött', 'långt', 'bruna', 1, 'cowboy solglas fluga tache ears'),
+  f('Kung Knut', 'm', 'grått', 'kort', 'blå', 2, 'krona mask fluga'),
+  f('Pirat-Pelle', 'm', 'svart', 'kort', 'blå', 2, 'lapp beard'),
+  f('Cowboy-Conny', 'm', 'blont', 'långt', 'blå', 2, 'cowboy'),
+  f('Greve Gast', 'm', 'blont', 'kort', 'blå', 4, 'mask fluga'),
+  f('Robban Raket', 'm', 'rött', 'kort', 'bruna', 2, 'glasses beard ears'),
+  f('Doktor Dynamit', 'm', 'blont', 'kort', 'blå', 3, 'mask fluga beard tache'),
+  f('Maskerade Mats', 'm', 'svart', 'lockigt', 'bruna', 3, 'mask tache'),
+  f('Riddar Rolf', 'm', 'grått', 'kort', 'blå', 3, 'lapp tache'),
+  f('Sheriff Sture', 'm', 'svart', 'kort', 'blå', 0, 'cowboy medalj beard'),
+  f('Kapten Klump', 'm', 'grått', 'kort', 'bruna', 2, 'lapp tache ears'),
+  f('Boxar-Benny', 'm', 'rött', 'långt', 'bruna', 2, 'fluga'),
+];
+
+export const TVFOLK: Face[] = [
+  f('Kock-Karin', 'k', 'blont', 'lockigt', 'bruna', 4, 'kock solglas slips ears'),
+  f('Väder-Vera', 'k', 'blont', 'långt', 'bruna', 4, 'fluga'),
+  f('Quiz-Kicki', 'k', 'rött', 'lockigt', 'blå', 2, 'hat glasses fluga ears'),
+  f('Bak-Berit', 'k', 'blont', 'långt', 'blå', 3, 'kock mick ears'),
+  f('Sport-Sanna', 'k', 'rött', 'kort', 'bruna', 3, 'medalj ears'),
+  f('Nyhets-Nina', 'k', 'brunt', 'kort', 'bruna', 0, 'solglas mick'),
+  f('Prinsessan Pim', 'k', 'blont', 'lockigt', 'blå', 1, 'krona fluga'),
+  f('Talang-Tina', 'k', 'svart', 'lockigt', 'bruna', 4, 'slips ears'),
+  f('Morgon-Maud', 'k', 'rött', 'kort', 'blå', 0, 'glasses ears'),
+  f('Bonde-Britt', 'k', 'grått', 'kort', 'bruna', 1, 'solglas'),
+  f('Dans-Disa', 'k', 'grått', 'långt', 'bruna', 4, 'medalj'),
+  f('Loppis-Lena', 'k', 'brunt', 'långt', 'blå', 2, 'hat glasses mick'),
+  f('Kock-Kalle', 'm', 'grått', 'långt', 'blå', 0, 'kock glasses tache'),
+  f('Väder-Valle', 'm', 'brunt', 'flint', 'bruna', 1, 'mick'),
+  f('Quiz-Kurt', 'm', 'svart', 'kort', 'bruna', 1, 'hat ears'),
+  f('Bak-Bosse', 'm', 'rött', 'lockigt', 'blå', 0, 'kock fluga'),
+  f('Sport-Stig', 'm', 'brunt', 'flint', 'blå', 3, 'solglas medalj beard tache'),
+  f('Nyhets-Nils', 'm', 'grått', 'flint', 'bruna', 3, 'slips'),
+  f('Prins Putte', 'm', 'svart', 'lockigt', 'blå', 3, 'krona solglas slips beard tache'),
+  f('Talang-Tore', 'm', 'rött', 'lockigt', 'bruna', 0, 'solglas beard'),
+  f('Morgon-Måns', 'm', 'svart', 'kort', 'blå', 1, 'mick tache'),
+  f('Bonde-Bo', 'm', 'brunt', 'lockigt', 'bruna', 3, 'hat solglas slips beard'),
+  f('Dans-Dan', 'm', 'rött', 'flint', 'blå', 4, 'solglas medalj tache'),
+  f('Loppis-Leif', 'm', 'grått', 'långt', 'blå', 1, 'solglas ears'),
 ];

@@ -1,7 +1,10 @@
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import type { View } from '../src/core';
-import { Face, FACES } from '../src/faces';
+import { Deck, isKnown } from '../src/decks';
+import { Face } from '../src/faces';
+import { KnownPic } from './marks';
+export { Mark } from './marks';
 
 export type Send = (a: any) => void;
 export interface PhoneProps { v: any; room: View; me: string; send: Send; myTurn: boolean }
@@ -102,7 +105,7 @@ export function Dial({ target, bands, needles, onChange, left, right }: {
 }
 
 const SKIN = ['#F6D3B8', '#EBBE99', '#CF9A6E', '#A56B43', '#774A2E'];
-const HAIR = { svart: '#231C1C', brunt: '#6B4226', blont: '#EBC25C', rött: '#C2502B', grått: '#B9B7B0' };
+const HAIR = { svart: '#231C1C', brunt: '#6B4226', blont: '#EBC25C', rött: '#C2502B', grått: '#B9B7B0', rosa: '#E86FA0', blått: '#3C7FC9', lila: '#7D55B8' };
 const HATS = ['#E8622C', '#3E8E9C', '#7A2434', '#F0B437'];
 export function FacePic({ f, i }: { f: Face; i: number }) {
   const h = HAIR[f.hair], sk = SKIN[f.skin], e = f.eyes === 'blå' ? '#2F7FC1' : '#5A3418';
@@ -127,14 +130,27 @@ export function FacePic({ f, i }: { f: Face; i: number }) {
       <path d="M42 67Q50 73 58 67" stroke="#8A2E2E" stroke-width="3" fill="none" stroke-linecap="round" />
       {f.tache && <path d="M50 60C44 57 38 60 35 66C42 67 47 66 50 63C53 66 58 67 65 66C62 60 56 57 50 60Z" fill={f.beard ? '#0003' : h} />}
       {f.glasses && <g stroke="#1D1A16" stroke-width="2.6" fill="#fff3"><circle cx="40" cy="49" r="9" /><circle cx="60" cy="49" r="9" /><path d="M49 49H51M31 48L25 46M69 48L75 46" /></g>}
+      {f.solglas && <g fill="#16110E" stroke="#16110E" stroke-width="2.4"><path d="M29 43H49V48C49 56 31 57 29 47ZM51 43H71V47C69 57 51 56 51 48Z" /><path d="M29 45L25 44M71 45L75 44" /><path d="M33 46L37 46M55 46L59 46" stroke="#fff8" /></g>}
+      {f.lapp && <><path d="M25 38L76 45" stroke="#16110E" stroke-width="2.6" /><path d="M51 42H70V48C70 57 52 58 51 48Z" fill="#16110E" /></>}
+      {f.mask && <path fill-rule="evenodd" d="M25 41C36 37 44 41 50 44C56 41 64 37 75 41C76 54 66 60 57 56C52 53 48 53 43 56C34 60 24 54 25 41ZM34 49A6 4.6 0 1 0 46 49A6 4.6 0 1 0 34 49ZM54 49A6 4.6 0 1 0 66 49A6 4.6 0 1 0 54 49Z" fill="#16110E" />}
       {f.ears && <><circle cx="24" cy="61" r="3.6" fill="#F0B437" stroke="#1D1A16" /><circle cx="76" cy="61" r="3.6" fill="#F0B437" stroke="#1D1A16" /></>}
       {f.hat && <><path d="M23 32C24 4 76 4 77 32Z" fill={HATS[i % 4]} /><rect x="17" y="28" width="66" height="8" rx="4" fill={HATS[(i + 2) % 4]} /></>}
+      {f.keps && <><path d="M24 33C24 6 76 6 76 33Z" fill={HATS[i % 4]} /><path d="M46 27H90Q92 35 84 35H46Z" fill={HATS[(i + 1) % 4]} /></>}
+      {f.lurar && <><path d="M23 48C18 4 82 4 77 48" fill="none" stroke="#16110E" stroke-width="5" /><rect x="15" y="41" width="13" height="21" rx="6" fill={HATS[i % 4]} /><rect x="72" y="41" width="13" height="21" rx="6" fill={HATS[i % 4]} /></>}
+      {f.krona && <><path d="M25 31L21 7L36 18L50 3L64 18L79 7L75 31Z" fill="#F2B01E" stroke="#B97F0C" stroke-width="2" /><circle cx="50" cy="22" r="3.4" fill="#D2321F" /></>}
+      {f.cowboy && <><path d="M31 27C31 4 43 9 50 11C57 9 69 4 69 27Z" fill="#9A6234" /><path d="M8 24Q22 33 50 31T92 24Q86 39 50 38T8 24Z" fill="#7C4B25" /><path d="M31 26Q50 30 69 26" stroke="#F2B01E" stroke-width="3" fill="none" /></>}
+      {f.kock && <><path d="M30 30V18C16 14 24 -1 36 5C42 -4 58 -4 64 5C76 -1 84 14 70 18V30Z" fill="#fff" stroke="#CFC6B4" stroke-width="1.6" /><path d="M30 23H70V32H30Z" fill="#F1EADB" /></>}
+      {f.kedja && <><path d="M36 82Q50 101 64 82" fill="none" stroke="#F2B01E" stroke-width="4" stroke-dasharray="4 1.6" /><circle cx="50" cy="93" r="4.6" fill="#F2B01E" /></>}
+      {f.fluga && <path d="M50 88L37 81V95ZM50 88L63 81V95Z" fill="#16110E" stroke="#F7EBD0" />}
+      {f.slips && <path d="M45 81H55L53 86L57 100H43L47 86Z" fill="#D2321F" stroke="#F7EBD0" />}
+      {f.medalj && <><path d="M38 80L48 92M62 80L52 92" stroke="#1F62A8" stroke-width="4" /><circle cx="50" cy="93" r="6" fill="#F2B01E" stroke="#B97F0C" stroke-width="1.5" /></>}
+      {f.mick && <><path d="M75 100L69 78" stroke="#16110E" stroke-width="5" /><circle cx="68" cy="73" r="7.5" fill="#9B9B9B" stroke="#16110E" stroke-width="2" /></>}
     </svg>
   );
 }
-export const Person = ({ i, down, on, onClick }: { i: number; down?: boolean; on?: boolean; onClick?: () => void }) => {
-  const T: any = onClick ? 'button' : 'div';
-  return <T class={cx('person', down && 'down', on && 'on')} onClick={onClick}><FacePic f={FACES[i]} i={i} /><span>{FACES[i].name}</span></T>;
+export const Person = ({ i, deck, down, on, onClick }: { i: number; deck: Deck; down?: boolean; on?: boolean; onClick?: () => void }) => {
+  const T: any = onClick ? 'button' : 'div', f = deck.people[i];
+  return <T class={cx('person', down && 'down', on && 'on')} onClick={onClick}>{isKnown(f) ? <KnownPic p={f} i={i} fallback={deck.icon} /> : <FacePic f={f} i={i} />}<span class={Math.max(...f.name.split(/[ -]/).map((w) => w.length)) > 8 ? 'tight' : ''}>{f.name}</span></T>;
 };
 
 export function Sea({ ships, shots, last, onCell, sel, size }: { ships: number[][]; shots: { c: number; hit: boolean }[]; last?: number; onCell?: (c: number) => void; sel?: number; size?: any }) {

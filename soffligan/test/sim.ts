@@ -1,6 +1,6 @@
 // Spelar tusentals partier med bottar och kontrollerar att reglerna håller.
 import { Room, newRoom } from '../src/core';
-import { FACES, QUESTIONS } from '../src/faces';
+import { DECKS } from '../src/decks';
 import { GAMES } from '../src/games';
 import { cmp, evaluate } from '../src/games/poker';
 import { findPhase, makeGroup } from '../src/games/faser';
@@ -39,7 +39,11 @@ ok(bestMelds(C('H5 H6 H7 S7 R7 K13')).dead === 21 || bestMelds(C('H5 H6 H7 S7 R7
 ok(bestMelds(C('H5 H6 H7 S7 R7 K7')).dead === 0 && bestMelds(C('H5 H6 H7 S7 R7 K7')).melds.length === 2, 'sjuan i stegen, inte i fyrtalet');
 ok(layOff([C('H5 H6 H7')], C('H8 H9 S2')).rest.join() === 'S2', 'bygger på i kedja');
 // Ansikten
-ok(new Set(FACES.map((f) => QUESTIONS.map((q) => +q.test(f)).join(''))).size === FACES.length, 'alla ansikten går att skilja åt');
+for (const d of DECKS) {
+  const m = new Map<string, string[]>(); for (const f of d.people) { const k = d.questions.map((q) => +q.test(f)).join(''); m.set(k, [...(m.get(k) ?? []), f.name]); }
+  ok(d.people.length === 24 && m.size === 24, `${d.name}: går inte att skilja åt: ${[...m.values()].filter((x) => x.length > 1).join(' / ')}`);
+  for (const q of d.questions) { const n = d.people.filter((f) => q.test(f)).length; ok(n > 0 && n < 24, `${d.name}: meningslös fråga ${q.text}`); }
+}
 
 // Julia-sjuan och Plump: färgtvång, poäng och kortet utanför leken
 {
@@ -100,7 +104,7 @@ for (const g of GAMES) {
 }
 function invariants(room: Room, id: string) {
   const s: any = room.r.game!.s;
-  if (id === 'poker') { const t = s.pids.reduce((a: number, p: string) => a + s.stacks[p], 0) + (s.phase === 'play' || s.phase === 'runout' ? Object.values<number>(s.put).reduce((a, b) => a + b, 0) : 0); ok(t === s.pids.length * 1000, `poker: marker försvann (${t}) hand ${s.hand}`); }
+  if (id === 'poker') { const t = s.pids.reduce((a: number, p: string) => a + s.stacks[p], 0) + (s.phase === 'play' || s.phase === 'runout' ? Object.values<number>(s.put).reduce((a, b) => a + b, 0) : 0); ok(t === s.pids.length * room.options('poker').cash, `poker: marker försvann (${t}) hand ${s.hand}`); }
   if (id === 'sista') { const n = s.draw.length + s.discard.length + s.pids.reduce((a: number, p: string) => a + s.hands[p].length, 0); ok(n === 108, `sista: ${n} kort`); }
   const inHands = () => s.pids.reduce((a: number, p: string) => a + s.hands[p].length, 0);
   if (id === 'julia' && s.phase !== 'roundEnd' && s.phase !== 'over') { const on = Object.values<any>(s.laid).reduce((a, l) => a + (l ? l.hi - l.lo + 1 : 0), 0); ok(inHands() + s.aside.length + (on || s.seen.length) === 52, `julia: kort saknas i runda ${s.ri}`); }
