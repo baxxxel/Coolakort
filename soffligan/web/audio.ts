@@ -1,6 +1,6 @@
 /** Allt ljud skapas här i TV:ns webbläsare. Inga ljudfiler, och telefonerna är tysta. */
 export type Style = 'off' | 'soffa' | 'disco' | 'arkad' | 'lofi' | 'spanning';
-export interface Sound { fx: boolean; music: Style; vol: 1 | 2 | 3 }
+export interface Sound { fx: boolean; music: Style; vol: 1 | 2 | 3; mute?: boolean }
 
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 let noise: AudioBuffer | null = null;
@@ -74,7 +74,7 @@ export class Speaker {
   apply(s: Sound) {
     if (s.music !== this.set.music) this.n = 0;
     this.set = s; if (!this.ac) return;
-    const v = [0, 0.35, 0.7, 1.1][s.vol], t = this.ac.currentTime;
+    const v = s.mute ? 0 : [0, 0.35, 0.7, 1.1][s.vol], t = this.ac.currentTime;
     this.music.gain.setTargetAtTime(s.music === 'off' ? 0 : v * 0.85, t, 0.15); this.fxs.gain.setTargetAtTime(s.fx ? v : 0, t, 0.05);
   }
   private tick() {

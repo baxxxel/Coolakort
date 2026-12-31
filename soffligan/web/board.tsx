@@ -1,5 +1,5 @@
 import '@fontsource/shrikhand/latin-400.css';
-import '@fontsource-variable/outfit';
+import '@fontsource-variable/familjen-grotesk';
 import './style.css';
 import { render } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -20,7 +20,7 @@ function useScale() {
 }
 const Qr = ({ url }: { url: string }) => {
   const [d, n] = useMemo(() => { const q = qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`; return [d, n] as const; }, [url]);
-  return <svg class="qr" viewBox={`-3 -3 ${n + 6} ${n + 6}`} shape-rendering="crispEdges" role="img" aria-label="QR-kod till rummet"><rect x="-3" y="-3" width={n + 6} height={n + 6} fill="#FBEFD5" /><path d={d} fill="#17352F" /></svg>;
+  return <svg class="qr" viewBox={`-3 -3 ${n + 6} ${n + 6}`} shape-rendering="crispEdges" role="img" aria-label="QR-kod till rummet"><rect x="-3" y="-3" width={n + 6} height={n + 6} fill="#F7EBD0" /><path d={d} fill="#2B1710" /></svg>;
 };
 
 const speaker = new Speaker();
@@ -55,7 +55,7 @@ function Screen({ code, gone }: { code: string; gone: () => void }) {
   const g = room?.game, over = !!g?.v.over, [result, setResult] = useState(false);
   // Visa sista draget en stund innan resultatet.
   useEffect(() => { setResult(false); if (!over) return; const t = setTimeout(() => { setResult(true); speaker.fx('win'); }, 2600); return () => clearTimeout(t); }, [over, g?.key]);
-  const snd = room?.sound; useEffect(() => { if (snd) speaker.apply(snd as any); }, [snd?.fx, snd?.music, snd?.vol]);
+  const snd = room?.sound; useEffect(() => { if (snd) speaker.apply(snd as any); }, [snd?.fx, snd?.music, snd?.vol, snd?.mute]);
   const prev = useRef<any>(null);
   useEffect(() => { const p = prev.current; if (g && p && p.key === g.key) { const n = soundFor(g.id, p.v, g.v); if (n) speaker.fx(n); } prev.current = g; }, [g?.v]);
   const turn = g?.waiting.length === 1 ? g.waiting[0] : '';

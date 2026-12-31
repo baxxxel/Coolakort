@@ -108,11 +108,23 @@ export const blackjack: Game<S> = {
       newRound(s, ctx.rng);
     }
   },
-  bot(s, pid) {
+  bot(s, pid, ctx) {
+    const lv = ctx.lv ?? 2;
+    if (s.phase === 'bet' && lv === 3 && s.pids.length > 1) {
+      // Jagar ikapp mot slutet, spelar försiktigt i ledning.
+      const net = (p: string) => s.stacks[p] + (s.bets[p] ?? 0) - s.loans[p], gap = Math.max(...s.pids.filter((p) => p !== pid).map(net)) - net(pid), left = s.rounds - s.round + 1;
+      return { t: 'bet', n: Math.max(10, Math.min(s.stacks[pid], left > 4 ? 50 : gap >= 0 ? Math.ceil((gap + 60) / Math.min(left, 2) / 10) * 10 : 20)) };
+    }
     if (s.phase === 'bet') return { t: 'bet', n: Math.min(s.stacks[pid], 50) };
-    const h = s.hands[pid][active(s, pid)], { t, soft } = total(h.cards), up = Math.min(rank(s.dealer[0]), 11);
-    if (t === 11 && h.cards.length === 2 && s.stacks[pid] >= h.bet) return { t: 'double' };
-    if (soft ? t < 18 : t < 12 || (t < 17 && up >= 7)) return { t: 'hit' };
-    return { t: 'stand' };
+    const h = s.hands[pid][active(s, pid)], { t, soft } = total(h.cards), two = h.cards.length === 2 && s.stacks[pid] >= h.bet, r = rank(s.dealer[0]), up = r === 14 ? 11 : Math.min(r, 10);
+    // Lätt: går på känsla och struntar i bankens kort.
+    if (lv === 1) return { t: t < 13 + Math.floor(ctx.rng() * 5) ? 'hit' : 'stand' };
+    if (lv === 3 && two && s.hands[pid].length === 1 && rank(h.cards[0]) === rank(h.cards[1])) {
+      const x = rank(h.cards[0]);
+      if (x === 14 || x === 8 || (x === 9 && up < 10 && up !== 7) || ([2, 3, 7].includes(x) && up <= 7) || (x === 6 && up <= 6)) return { t: 'split' };
+    }
+    if (two && !soft && (t === 11 || (lv === 3 && ((t === 10 && up <= 9) || (t === 9 && up >= 3 && up <= 6))))) return { t: 'double' };
+    if (lv === 3) return { t: (soft ? t < 18 || (t === 18 && up >= 9) : t < 12 || (t === 12 && up <= 3) || (t < 17 && up >= 7)) ? 'hit' : 'stand' };
+    return { t: (soft ? t < 18 : t < 12 || (t < 17 && up >= 7)) ? 'hit' : 'stand' };
   },
 };

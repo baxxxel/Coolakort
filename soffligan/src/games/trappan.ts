@@ -72,6 +72,41 @@ export const trappan: Game<S> = {
   bot(s, pid, ctx) {
     const st = s.stock[pid][s.stock[pid].length - 1], T = tops(s, pid);
     for (let b = 0; b < 4; b++) if (fits(s, st, b)) return { t: 'play', from: 'stock', b };
+    const lv = ctx.lv ?? 2, hand = s.hands[pid];
+    if (lv === 1) {
+      for (let b = 0; b < 4; b++) { const c = hand.find((x) => fits(s, x, b)); if (c && ctx.rng() < 0.55) return { t: 'play', from: 'hand', id: c.id, b }; }
+      return hand.length ? { t: 'discard', id: pick(hand, ctx.rng).id, pile: Math.floor(ctx.rng() * 4) } : { t: 'pass' };
+    }
+    if (lv === 3) {
+      const foe = s.stock[after(s.pids, pid)], theirs = foe[foe.length - 1].n;
+      // Finns en hel kedja fram till kortet på högen? Ta den som kostar minst jokrar.
+      let best: { a: any; w: number; len: number } | null = null;
+      for (let b = 0; b < 4 && st.n; b++) {
+        const left = [...hand], piles = s.disc[pid].map((p) => [...p]); let a: any = null, w = 0, ok = true, len = 0;
+        for (let n = s.build[b].length + 1; n !== st.n && ok; n = (n % 12) + 1) {
+          len++;
+          const k = piles.findIndex((p) => p.length && p[p.length - 1].n === n), i = left.findIndex((c) => c.n === n), j = left.findIndex((c) => !c.n);
+          if (k >= 0) { piles[k].pop(); a ??= { t: 'play', from: 'disc', pile: k, b }; }
+          else if (i >= 0 || j >= 0) { const [c] = left.splice(i >= 0 ? i : j, 1); if (i < 0) w++; a ??= { t: 'play', from: 'hand', id: c.id, b }; }
+          else ok = false;
+        }
+        if (ok && a && (!best || w < best.w || (w === best.w && len < best.len))) best = { a, w, len };
+      }
+      if (best) return best.a;
+      // Annars: töm handen för fem nya kort, men duka aldrig upp för nästa spelare.
+      const risky = (n: number) => !!theirs && n === theirs - 1;
+      for (let b = 0; b < 4; b++) {
+        const n = s.build[b].length + 1; if (risky(n)) continue;
+        const k = T.findIndex((c) => c && c.n === n); if (k >= 0) return { t: 'play', from: 'disc', pile: k, b };
+        const c = hand.find((x) => x.n === n); if (c) return { t: 'play', from: 'hand', id: c.id, b };
+      }
+      if (hand.length) {
+        const pile = (c: N) => { const i = T.findIndex((t) => t && t.n === c.n); if (i >= 0) return { i, v: 3 }; const j = T.findIndex((t) => t && t.n === c.n + 1); if (j >= 0) return { i: j, v: 4 }; const e = T.findIndex((t) => !t); if (e >= 0) return { i: e, v: 2 }; const o = T.map((t, i) => ({ i, d: t!.n - c.n })).sort((x, y) => (x.d < 0 ? 99 : x.d) - (y.d < 0 ? 99 : y.d))[0]; return { i: o.i, v: o.d > 0 ? 1 : 0 }; };
+        const o = hand.map((c) => ({ c, p: pile(c) })).sort((x, y) => +!x.c.n - +!y.c.n || y.p.v - x.p.v || y.c.n - x.c.n)[0];
+        return { t: 'discard', id: o.c.id, pile: o.p.i };
+      }
+      return { t: 'pass' };
+    }
     // Spela bara kort som för mot det högen behöver, och spara jokrar annars.
     const need = st.n || 13;
     for (let b = 0; b < 4; b++) {

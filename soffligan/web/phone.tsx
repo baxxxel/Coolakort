@@ -1,9 +1,9 @@
 import '@fontsource/shrikhand/latin-400.css';
-import '@fontsource-variable/outfit';
+import '@fontsource-variable/familjen-grotesk';
 import './style.css';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { COLORS, LEVELS, MUSIC, View } from '../src/core';
+import { COLORS, BOT_LV, LEVELS, MUSIC, View } from '../src/core';
 import { GAMES, byId } from '../src/games';
 import { UI } from './games';
 import { connected, newRoomCode, store, useRoom } from './net';
@@ -71,12 +71,12 @@ function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
   }, [!!g]);
 
   if (!room || !me) return <main class="wait"><h1 class="logo">Soffligan</h1><Say>Ansluter till {code}</Say><button class="link" onClick={() => exit('')}>Avbryt</button></main>;
-  const mine = P(room, me), host = room.host === me;
+  const mine = P(room, me), host = !room.host || room.host === me;
   return (
     <>
-      <header class="bar"><Dot p={mine} size={30} /><b>{mine.name}</b>{room.drink.on && <span class="sips">{mine.dry ? 'Alkoholfritt' : plural(mine.sips, 'klunk', 'klunkar')}</span>}<button class="menu" onClick={() => setMenu(true)}>Meny</button></header>
+      <header class="bar"><Dot p={mine} size={30} /><b>{mine.name}</b>{room.drink.on && <span class="sips">{mine.dry ? 'Alkoholfritt' : plural(mine.sips, 'klunk', 'klunkar')}</span>}{host && <button class={cx('menu', 'mute', room.sound.mute && 'off')} aria-pressed={!!room.sound.mute} aria-label={room.sound.mute ? 'Slå på ljudet på TV:n' : 'Tysta TV:n'} onClick={() => send({ t: 'sound', mute: !room.sound.mute })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{room.sound.mute ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12" />}</svg></button>}<button class="menu" onClick={() => setMenu(true)}>Meny</button></header>
       {status !== 'open' && <div class="offline">Tappade kontakten, ansluter igen</div>}
-      {!room.hostOnline && !host && <div class="offline">Värden är borta. <button onClick={() => send({ t: 'host' })}>Bli värd</button></div>}
+      {!room.hostOnline && !host && <div class="offline">{P(room, room.host!).name} bestämmer men är borta. <button onClick={() => send({ t: 'host', pid: null })}>Låt alla bestämma</button></div>}
       <main class={cx('game', g && 'g-' + g.id)}>{g ? <Playing room={room} me={me} send={send} host={host} myTurn={myTurn} /> : <Lobby room={room} send={send} host={host} />}</main>
       {menu && <Menu room={room} me={me} host={host} send={send} close={() => setMenu(false)} />}
       <Drinks room={room} me={me} send={send} />
@@ -111,7 +111,7 @@ const DrinkSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => 
 const SoundBox = ({ room, send }: { room: View; send: (m: any) => void }) => {
   const s = room.sound;
   return (
-    <details class="soundbox"><summary>Ljud på TV:n<em>{[s.fx && 'Spelljud', s.music !== 'off' && MUSIC.find((m) => m[0] === s.music)![1]].filter(Boolean).join(', ') || 'Av'}</em></summary>
+    <details class="soundbox"><summary>Ljud på TV:n<em>{s.mute ? 'Tystat' : [s.fx && 'Spelljud', s.music !== 'off' && MUSIC.find((m) => m[0] === s.music)![1]].filter(Boolean).join(', ') || 'Av'}</em></summary>
       <button class={cx('switch', s.fx && 'yes')} role="switch" aria-checked={s.fx} onClick={() => send({ t: 'sound', fx: !s.fx })}><b>Spelljud</b><i /></button>
       <div class="opt"><span>Musik</span><div class="nums three">{MUSIC.map(([k, n]) => <button key={k} class={cx('chipb', s.music === k && 'on')} onClick={() => send({ t: 'sound', music: k })}>{n}</button>)}</div></div>
       <div class="opt"><span>Volym</span><div class="seg">{['Låg', 'Mellan', 'Hög'].map((n, i) => <button key={n} class={cx(s.vol === i + 1 && 'on')} onClick={() => send({ t: 'sound', vol: i + 1 })}>{n}</button>)}</div></div>
@@ -125,21 +125,30 @@ const BotSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => {
     <div class={cx('drinkbox', room.bots && 'on')}>
       <button class="switch" role="switch" aria-checked={room.bots} onClick={() => send({ t: 'bots', on: !room.bots })}><b>Bottar</b><i /></button>
       {room.game ? (!room.bots && n > 0 ? <p class="hintp">Bottarna spelar klart och försvinner sedan.</p> : room.bots && !n ? <p class="hintp">Bottarna kommer med i nästa spel.</p> : null)
-        : room.bots && <button class="chipb add" onClick={() => send({ t: 'bot' })}>+ Lägg till en bot till</button>}
+        : room.bots && <button class="chipb add" onClick={() => send({ t: 'bot' })}>Lägg till en bot</button>}
+      {room.bots && n > 0 && <div class="seg" role="group" aria-label="Bottarnas nivå">{BOT_LV.map(([k, l]) => <button key={k} class={cx(room.players.every((p) => !p.bot || p.lv === k) && 'on')} onClick={() => send({ t: 'botlv', lv: k })}>{l}</button>)}</div>}
     </div>
   );
 };
+
+/** Vem som får välja spel och ändra regler: alla, eller en utvald. */
+const Control = ({ room, send, host }: { room: View; send: (m: any) => void; host: boolean }) => (
+  <div class="opt"><span>{host ? 'Vem får välja spel och ändra regler?' : `${P(room, room.host!).name} väljer spel och regler`}</span>
+    {host && <div class="nums three">{[{ id: null, name: 'Alla' }, ...room.players.filter((p) => !p.bot && !p.gone)].map((p) => <button key={p.id ?? 'alla'} class={cx('chipb', room.host === p.id && 'on')} onClick={() => send({ t: 'host', pid: p.id })}>{p.id === room.you ? 'Bara jag' : p.name}</button>)}</div>}
+  </div>
+);
 
 function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host: boolean }) {
   const g = byId[room.sel], here = room.players, me = P(room, room.you!), seats = room.seats, few = seats.length < g.min;
   return (
     <>
       <h2 class="title">{host ? 'Välj spel' : g.name}</h2>
-      {host ? <div class="games">{GAMES.map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`} spelare</small></button>)}</div> : <Say>{P(room, room.host!).name} är värd och startar spelet.</Say>}
+      {host ? <div class="games">{GAMES.map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
       <Say>{g.blurb}</Say>
       {host && g.options.map((o) => <div class="opt" key={g.id + o.id}><span>{o.label}</span><div class="seg">{o.choices.map(([k, l]) => <button key={k} class={cx(room.opts[o.id] === k && 'on')} onClick={() => send({ t: 'opt', k: o.id, v: k })}>{l}</button>)}</div></div>)}
       <div class="opt"><span>{host && here.length > g.min ? 'Med i spelet, tryck för att ändra' : 'I rummet'}</span>
         <div class="chips">{here.map((p) => <button key={p.id} disabled={!host} class={cx('chipb', seats.includes(p.id) && 'on', !p.on && 'off')} onClick={() => send({ t: 'seat', pid: p.id })}><Dot p={p} size={24} />{p.name}{p.wins > 0 && <em>{p.wins} ★</em>}</button>)}</div></div>
+      {host && <Control room={room} send={send} host={host} />}
       {host && <BotSwitch room={room} send={send} />}
       {host && <SoundBox room={room} send={send} />}
       {host && <DrinkSwitch room={room} send={send} />}
@@ -156,15 +165,16 @@ function Menu({ room, me, host, send, close }: { room: View; me: string; host: b
     <div class="sheet" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="inner">
         <div class="sheethead"><h2>Rum {room.code}</h2><button class="menu" onClick={close}>Stäng</button></div>
+        <Control room={room} send={send} host={host} />
         {host && <DrinkSwitch room={room} send={send} />}
         {host && <BotSwitch room={room} send={send} />}
       {host && <SoundBox room={room} send={send} />}
         {room.drink.on && <label class="check"><input type="checkbox" checked={mine.dry} onChange={(e) => send({ t: 'dry', on: (e.target as HTMLInputElement).checked })} />Jag kör alkoholfritt</label>}
         {g && <details><summary>Regler för {g.name}</summary><ul>{[...g.rules, ...(room.drink.on ? g.drinkRules : [])].map((r) => <li key={r}>{r}</li>)}</ul></details>}
         {host && room.players.filter((p) => p.id !== me && !p.gone).map((p) => (
-          <div class="prow" key={p.id}><Dot p={p} /><b>{p.name}</b><small>{p.bot ? 'Bot' : p.on ? (p.auto ? 'Autospelas' : '') : 'Borta'}</small>
+          <div class="prow" key={p.id}><Dot p={p} /><b>{p.name}</b><small>{p.bot ? `Bot, ${BOT_LV[p.lv - 1][1].toLowerCase()}` : p.on ? (p.auto ? 'Autospelas' : '') : 'Borta'}</small>
             {!p.bot && room.game && <button onClick={() => send({ t: 'auto', pid: p.id, on: !p.auto })}>{p.auto ? 'Låt spela själv' : 'Autospela'}</button>}
-            {!p.bot && <button onClick={() => send({ t: 'host', pid: p.id })}>Gör till värd</button>}
+            {p.bot && <button onClick={() => send({ t: 'botlv', pid: p.id, lv: (p.lv % 3) + 1 })}>Byt nivå</button>}
             <button onClick={() => send({ t: 'kick', pid: p.id })}>Ta bort</button></div>
         ))}
         <form class="opt" onSubmit={(e) => { e.preventDefault(); store.set('name', name.trim()); send({ t: 'me', name }); close(); }}>

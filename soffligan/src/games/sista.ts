@@ -126,11 +126,31 @@ export const sista: Game<S> = {
   },
   tick(s, ctx) { s.round++; s.starter = after(s.pids, s.starter); deal(s, ctx.rng); },
   bot(s, pid, ctx) {
-    const ok = s.hands[pid].filter((c) => (s.drawn === null || c.id === s.drawn) && playable(s, c));
+    const lv = ctx.lv ?? 2, mine = s.hands[pid];
+    if (lv === 3 && s.vuln && s.vuln !== pid && ctx.rng() < 0.6) return { t: 'catch' };
+    const ok = mine.filter((c) => (s.drawn === null || c.id === s.drawn) && playable(s, c));
     if (!ok.length) return { t: s.drawn === null ? 'draw' : 'pass' };
-    if (s.hands[pid].length === 2 && s.safe !== pid && ctx.rng() < 0.85) return { t: 'uno' };
-    const c = ok.sort((a, b) => +(a.c === 'w') - +(b.c === 'w') || value(b) - value(a))[0];
-    const col = COLORS.map((x) => ({ x, n: s.hands[pid].filter((h) => h.c === x).length })).sort((a, b) => b.n - a.n)[0].x;
-    return { t: 'play', id: c.id, color: col };
+    if (mine.length === 2 && s.safe !== pid && ctx.rng() < [0.4, 0.85, 1][lv - 1]) return { t: 'uno' };
+    if (lv === 1) return { t: 'play', id: pick(ok, ctx.rng).id, color: pick([...COLORS], ctx.rng) };
+    const many = (x: string) => mine.filter((h) => h.c === x).length, col = [...COLORS].sort((a, b) => many(b) - many(a))[0];
+    if (lv === 2) return { t: 'play', id: ok.sort((a, b) => +(a.c === 'w') - +(b.c === 'w') || value(b) - value(a))[0].id, color: col };
+    if (ok.length === 1 && ok[0].c !== 'w') return { t: 'play', id: ok[0].id };
+    // Svår: provspelar varje val mot slumpade händer. Tittar aldrig på andras kort.
+    const opts = ok.filter((c, i) => ok.findIndex((x) => x.c === c.c && x.v === c.v) === i).flatMap((c) => (c.c === 'w' ? [...COLORS].filter((x) => many(x) || x === col).map((color) => ({ id: c.id, color })) : [{ id: c.id, color: c.c }]));
+    const mute = { ...ctx, lv: 2 as const, name: () => '', drink() {}, give() {} }, tries = Math.max(4, Math.round(160 / opts.length / Math.sqrt(s.pids.length))), pts = opts.map(() => 0);
+    const others = s.pids.filter((p) => p !== pid), hidden = [...s.draw, ...others.flatMap((p) => s.hands[p])];
+    for (let t = 0; t < tries; t++) {
+      const d = shuffle([...hidden], ctx.rng);
+      opts.forEach((o, i) => {
+        let at = 0; const g: S = { ...s, over: undefined, scores: { ...s.scores }, discard: [...s.discard], hands: { [pid]: [...mine] }, draw: [] };
+        for (const p of others) g.hands[p] = d.slice(at, (at += s.hands[p].length));
+        g.draw = d.slice(at);
+        sista.act(g, pid, { t: 'play', ...o }, mute);
+        for (let k = 0; g.phase === 'play' && k < 150; k++) sista.act(g, g.turn, sista.bot(g, g.turn, mute), mute);
+        pts[i] += g.out === pid ? 1 : 0;
+      });
+    }
+    const o = opts[pts.indexOf(Math.max(...pts))];
+    return { t: 'play', ...o };
   },
 };

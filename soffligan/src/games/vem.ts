@@ -72,9 +72,12 @@ export const vem: Game<S> = {
     const left = FACES.map((_, i) => i).filter((i) => facts.every((l) =>
       l.guess !== undefined ? l.guess !== i : l.q ? QUESTIONS.find((q) => q.id === l.q)!.test(FACES[i]) === l.yes : true));
     void foe;
+    const lv = ctx.lv ?? 2;
+    // Lätt: chansar för tidigt och ställer ibland onödiga frågor.
+    if (lv === 1 && left.length > 2 && ctx.rng() < 0.5) return ctx.rng() < 0.4 ? { t: 'guess', i: pick(left, ctx.rng) } : { t: 'ask', q: pick(QUESTIONS, ctx.rng).id };
     if (left.length <= 2) return { t: 'guess', i: pick(left, ctx.rng) };
     const good = QUESTIONS.map((q) => ({ q, n: left.filter((i) => q.test(FACES[i])).length })).filter((x) => x.n && x.n < left.length)
       .sort((a, b) => Math.abs(a.n - left.length / 2) - Math.abs(b.n - left.length / 2));
-    return good.length ? { t: 'ask', q: good[Math.floor(ctx.rng() * Math.min(3, good.length))].q.id } : { t: 'guess', i: pick(left, ctx.rng) };
+    return good.length ? { t: 'ask', q: good[Math.floor(ctx.rng() * Math.min([99, 4, 1][lv - 1], good.length))].q.id } : { t: 'guess', i: pick(left, ctx.rng) };
   },
 };

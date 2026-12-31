@@ -192,7 +192,9 @@ export const faser: Game<S> = {
   },
   tick(s, ctx) { s.round++; s.starter = after(s.pids, s.starter); deal(s, ctx.rng); },
   bot(s, pid, ctx) {
-    const h = s.hands[pid], ph = cur(s, pid), t = s.discard[s.discard.length - 1];
+    const h = s.hands[pid], ph = cur(s, pid), t = s.discard[s.discard.length - 1], lv = ctx.lv ?? 2;
+    if (lv === 1 && s.phase === 'draw') return { t: 'draw', from: t?.n === 0 ? 'discard' : 'deck' };
+    if (lv === 3 && s.phase === 'draw' && !s.laid[pid] && t && t.n !== 13 && t.n !== 0) return { t: 'draw', from: miss([...h, t], ph) < miss(h, ph) ? 'discard' : 'deck' };
     if (s.phase === 'draw') {
       const want = t && t.n !== 13 && (t.n === 0 || (s.laid[pid] ? s.pids.some((p) => s.laid[p]?.some((g) => fits(g, t))) : keep(h, t, ph) > 1.5));
       return { t: 'draw', from: want ? 'discard' : 'deck' };
@@ -202,8 +204,8 @@ export const faser: Game<S> = {
     const targets = s.pids.filter((p) => p !== pid && !s.skips.includes(p));
     const pool = h.filter((c) => c.n !== 13 || targets.length);
     const sk = pool.find((c) => c.n === 13);
-    if (sk) return { t: 'discard', id: sk.id, target: pick(targets, ctx.rng) };
-    const worst = (pool.length ? pool : h).map((c) => ({ c, k: s.laid[pid] ? -cost(c) : keep(h.filter((x) => x !== c), c, ph) + ctx.rng() * 1.5 })).sort((a, b) => a.k - b.k || cost(b.c) - cost(a.c))[0].c;
+    if (sk) return { t: 'discard', id: sk.id, target: lv === 3 ? [...targets].sort((a, b) => +!!s.laid[b] - +!!s.laid[a] || s.hands[a].length - s.hands[b].length)[0] : pick(targets, ctx.rng) };
+    const worst = (pool.length ? pool : h).map((c) => ({ c, k: s.laid[pid] ? -cost(c) : keep(h.filter((x) => x !== c), c, ph) + (lv === 3 ? 20 * miss(h.filter((x) => x !== c), ph) : ctx.rng() * (lv === 1 ? 6 : 1.5)) })).sort((a, b) => a.k - b.k || cost(b.c) - cost(a.c))[0].c;
     return { t: 'discard', id: worst.id };
   },
 };
@@ -218,4 +220,26 @@ function keep(h: P[], c: P, ph: number) {
     if (k === 'run') v += h.some((x) => x.n === c.n) ? 0 : 1 + h.filter((x) => x.n && x.n < 13 && Math.abs(x.n - c.n) <= 3).length * 0.4;
   }
   return v;
+}
+/** Hur många kort som fattas till fasen. */
+export function miss(h: P[], ph: number): number {
+  const at = Array(13).fill(0); let w = 0; const col: Record<string, number> = {};
+  for (const c of h) { if (c.n === 0) w++; else if (c.n < 13) { at[c.n]++; col[c.c] = (col[c.c] ?? 0) + 1; } }
+  const run = (k: number, has: (n: number) => boolean) => {
+    let b = k;
+    for (let lo = 1; lo + k <= 13; lo++) { let m = 0; for (let n = lo; n < lo + k; n++) if (!has(n)) m++; b = Math.min(b, m); }
+    return b;
+  };
+  const [[k1, n1], two] = PHASES[ph].g; let best: number;
+  if (k1 === 'color') best = n1 - Math.max(0, ...Object.values(col));
+  else if (k1 === 'run') best = run(n1, (n) => at[n] > 0);
+  else {
+    best = 99;
+    for (let v = 1; v <= 12; v++) {
+      const used = Math.min(at[v], n1), left = (n: number) => at[n] - (n === v ? used : 0);
+      const b = !two ? 0 : two[0] === 'run' ? run(two[1], (n) => left(n) > 0) : two[1] - Math.min(two[1], Math.max(...at.slice(1).map((_, i) => left(i + 1))));
+      best = Math.min(best, n1 - used + b);
+    }
+  }
+  return Math.max(0, best - w);
 }

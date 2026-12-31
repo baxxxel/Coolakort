@@ -122,7 +122,7 @@ export function BlackjackBoard({ v, room }: BoardProps) {
   return (
     <div class="bjb">
       <div class="bank"><b>Banken {v.dealerTotal ?? ''}</b><div class="fan">{v.dealer.length ? v.dealer.map((c: string, i: number) => <Card key={i} c={c} size="lg" />) : <Say big>Satsa på mobilen</Say>}</div><Say>{v.last ?? `Runda ${v.round} av ${v.rounds}`}</Say></div>
-      <div class={cx('spots', v.pids.length > 4 && 'many', v.pids.length > 8 && 'crowd')}>
+      <div class={cx('spots', v.pids.length > 5 && 'many', v.pids.length > 8 && 'crowd')}>
         {v.pids.map((p: string) => (
           <div class={cx('spot', room.game!.waiting.includes(p) && 'active')} key={p}>
             <div class="fans">{(v.hands[p] ?? []).map((h: any, i: number) => <div class={cx('one', h.res)} key={i}><div class="fan tight">{h.cards.map((c: string, j: number) => <Card key={j} c={c} />)}</div><span class="tag">{h.res ? RES[h.res] : val(v.totals[p][i])}</span></div>)}</div>

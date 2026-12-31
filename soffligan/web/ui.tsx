@@ -28,7 +28,7 @@ export function Card({ c, on, dim, onClick, size = '' }: { c: string; on?: boole
   const s = c[0], r = parseInt(c.slice(1), 10), T: any = onClick ? 'button' : 'div';
   return (
     <T class={cx('card', size, (s === 'H' || s === 'R') && 'red', on && 'on', dim && 'dim')} onClick={onClick} aria-label={`${{ S: 'Spader', H: 'Hjärter', R: 'Ruter', K: 'Klöver' }[s]} ${RANK[r] ?? r}`}>
-      <b>{RANK[r] ?? r}</b><i>{SUIT[s] + '\uFE0E'}</i>
+      <span class="ix"><b>{RANK[r] ?? r}</b><i>{SUIT[s] + '\uFE0E'}</i></span><i class="pip">{SUIT[s] + '\uFE0E'}</i>
     </T>
   );
 }
@@ -84,13 +84,13 @@ export function Dial({ target, bands, needles, onChange, left, right }: {
     const r = ref.current!.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 500 - 250, y = 250 - ((e.clientY - r.top) / r.height) * 290;
     const a = Math.atan2(Math.max(0, y), x); onChange(Math.round((1 - a / Math.PI) * 1000) / 10);
   };
-  const cols = ['#E8622C', '#F0B437', '#7FB08B'];
+  const cols = ['#E5531A', '#F2B01E', '#A9CDB4'];
   return (
     <div class="dial">
       <svg ref={ref} viewBox="0 0 500 290" onPointerDown={(e) => { (e.currentTarget as any).setPointerCapture?.(e.pointerId); move(e); }} onPointerMove={move} class={onChange ? 'live' : ''}>
-        <path d="M10 250A240 240 0 0 1 490 250Z" fill="#0F2521" />
-        <path d="M18 250A232 232 0 0 1 482 250Z" fill={target === null ? '#2C5D52' : '#FBEFD5'} />
-        {target === null && [20, 40, 60, 80].map((v) => <path key={v} d={`M${pt(v, 232)}L${pt(v, 212)}`} stroke="#FBEFD5" stroke-width="3" opacity=".5" />)}
+        <path d="M10 250A240 240 0 0 1 490 250Z" fill="#0B3329" />
+        <path d="M18 250A232 232 0 0 1 482 250Z" fill={target === null ? '#2A6B57' : '#F7EBD0'} />
+        {target === null && [20, 40, 60, 80].map((v) => <path key={v} d={`M${pt(v, 232)}L${pt(v, 212)}`} stroke="#F7EBD0" stroke-width="3" opacity=".5" />)}
         {target !== null && [...bands].reverse().map(([w, p], i) => <path key={p} d={wedge(target - w, target + w)} fill={cols[bands.length - 1 - i]} />)}
         {target !== null && bands.map(([w, p], i) => { const at = i ? (w + bands[i - 1][0]) / 2 : 0; return (i ? [-1, 1] : [1]).map((s) => { const v = target + s * at; if (v < 1 || v > 99) return null; const [x, y] = pt(v, 208); return <text key={p + s} x={x} y={y + 7} text-anchor="middle" font-size="19" font-weight="700" fill="#1D1A16">{p}</text>; }); })}
         {needles.map((n, i) => { const [x, y] = pt(n.v, onChange ? 205 : 186 - (i % 4) * 26), [a, b] = pt(n.v, 186 - (i % 4) * 26); return <g key={i}><path d={`M250 250L${x} ${y}`} stroke="#1D1A16" stroke-width={onChange ? 13 : 9} stroke-linecap="round" /><path d={`M250 250L${x} ${y}`} stroke={n.color} stroke-width={onChange ? 8 : 5} stroke-linecap="round" />{n.name && <><circle cx={a} cy={b} r="15" fill={n.color} stroke="#1D1A16" stroke-width="2" /><text x={a} y={b + 6} text-anchor="middle" font-size="17" font-weight="700" fill="#1D1A16">{[...n.name][0]}</text></>}</g>; })}

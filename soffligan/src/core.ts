@@ -1,5 +1,5 @@
 import { GAMES, byId } from './games';
-import { Base, Ctx, Rng, must, pick, shuffle } from './types';
+import { Base, Ctx, Lv, Rng, must, pick, shuffle } from './types';
 
 export const COLORS = ['#E4572E', '#F2B134', '#6BA368', '#3E8E9C', '#B75D9B', '#D98E73', '#8FB8DE', '#C9D56B', '#A06CD5', '#F28AA5', '#5FC9A8', '#C98B3C', '#E0D2B4', '#7C93C3', '#D64550', '#9BA17B'];
 const BOTS = ['Göran', 'Lisbet', 'Kjell', 'Gunvor', 'Roffe', 'Maggan', 'Uffe', 'Birgit', 'Lasse', 'Gittan', 'Conny', 'Anki', 'Benke', 'Solveig', 'Stickan'];
@@ -14,24 +14,27 @@ export const LEVELS = {
   normal: { name: 'Vanligt', hint: 'Alla klunkar räknas', scale: 1 },
 };
 export const MUSIC: [string, string][] = [['off', 'Av'], ['soffa', 'Soffjazz'], ['disco', 'Disco'], ['arkad', 'Arkad'], ['lofi', 'Lofi'], ['spanning', 'Spänning']];
+export const BOT_LV: [Lv, string][] = [[1, 'Lätt'], [2, 'Vanlig'], [3, 'Svår']];
 const WATER_EVERY = 30 * 60_000, MAX_PLAYERS = 16;
 
 export interface Player {
-  id: string; token: string; name: string; color: string; bot?: boolean;
+  id: string; token: string; name: string; color: string; bot?: boolean; lv?: Lv;
   /** Servern spelar åt en frånvarande spelare. */
   auto?: boolean; gone?: boolean; dry?: boolean; sips: number;
 }
 export interface Feed { id: number; pid: string | null; kind: 'drink' | 'dare' | 'water'; n: number; reason: string; text?: string; from?: string }
 export interface RoomState {
-  code: string; players: Player[]; host: string | null; nid: number;
+  code: string; players: Player[]; nid: number;
+  /** Den som ensam får välja spel och ändra regler. null: alla får. */
+  host: string | null;
   game: { id: string; s: Base; key: number } | null;
   sel: string; opts: Record<string, Record<string, any>>; seats: string[] | null;
   drink: { on: boolean; level: keyof typeof LEVELS; water: number };
-  sound: { fx: boolean; music: string; vol: number };
+  sound: { fx: boolean; music: string; vol: number; mute?: boolean };
   feed: Feed[]; gives: { id: number; pid: string; n: number; reason: string }[];
   played: Record<string, number>; lastWinners: string[]; trophies: Record<string, number>;
   /** Bottar på eller av. benched: de som väntar tills bottar slås på igen. */
-  bots: boolean; benched: Player[];
+  bots: boolean; benched: Player[]; botLv?: Lv;
   botAt?: number; touched: number;
 }
 export const newRoom = (code: string, now: number): RoomState => ({
@@ -75,12 +78,11 @@ export class Room {
     this.r.touched = now;
     name = clean(name);
     const old = this.r.players.find((p) => p.token === token && !p.bot);
-    if (old) { old.auto = false; old.gone = false; if (name) old.name = this.unique(name, old.id); if (!this.r.host) this.r.host = old.id; return old; }
+    if (old) { old.auto = false; old.gone = false; if (name) old.name = this.unique(name, old.id); return old; }
     must(name, 'Skriv ditt namn');
     must(this.r.players.length < MAX_PLAYERS, 'Rummet är fullt');
     const p: Player = { id: 'p' + this.id(), token, name: this.unique(name), color: this.freeColor(color), sips: 0 };
     this.r.players.push(p);
-    if (!this.player(this.r.host) || this.player(this.r.host)!.gone) this.r.host = p.id;
     return p;
   }
   private unique(name: string, self?: string) {
@@ -113,7 +115,7 @@ export class Room {
     const r = this.r, me = this.player(pid);
     must(me && !me.gone, 'Du är inte med i rummet');
     r.touched = now;
-    const host = () => must(r.host === pid, 'Bara värden kan göra det');
+    const host = () => must(!r.host || r.host === pid, `Bara ${this.player(r.host)?.name} kan göra det`);
     switch (m.t) {
       case 'g': {
         must(r.game && !r.game.s.over && r.game.s.pids.includes(pid) && m.a && typeof m.a === 'object', 'Det går inte just nu');
@@ -148,6 +150,7 @@ export class Room {
         if (typeof m.fx === 'boolean') r.sound.fx = m.fx;
         if (MUSIC.some((x) => x[0] === m.music)) r.sound.music = m.music;
         if ([1, 2, 3].includes(m.vol)) r.sound.vol = m.vol;
+        if (typeof m.mute === 'boolean') r.sound.mute = m.mute;
         return;
       case 'give': {
         const g = r.gives.find((x) => x.id === m.id && x.pid === pid); must(g, 'Redan utdelat');
@@ -168,11 +171,20 @@ export class Room {
         // Mitt i ett spel får bottarna spela klart, sedan försvinner de.
         if (!r.game) { this.applyBots(); if (m.on && !r.players.some((p) => p.bot)) this.addBot(); }
         return;
+      case 'botlv': {
+        host(); must(BOT_LV.some((x) => x[0] === m.lv));
+        if (m.pid) { const p = this.player(m.pid); must(p?.bot); p.lv = m.lv; return; }
+        r.botLv = m.lv; [...r.players, ...r.benched].forEach((p) => { if (p.bot) p.lv = m.lv; }); return;
+      }
       case 'bot': host(); must(r.bots, 'Slå på bottar först'); this.addBot(); return;
       case 'auto': host(); { const p = this.player(m.pid); must(p && !p.bot); p.auto = !!m.on; r.gives = r.gives.filter((g) => g.pid !== p.id); } this.plan(now); return;
       case 'kick': host(); must(m.pid !== pid); this.remove(m.pid); this.plan(now); return;
       case 'leave': this.remove(pid); this.plan(now); return;
-      case 'host': must(r.host === pid || !r.host || !this.online(r.host), 'Värden är fortfarande med'); { const p = this.player(m.pid ?? pid); must(p && !p.bot && !p.gone); r.host = p.id; } return;
+      case 'host': {
+        must(!r.host || r.host === pid || !this.online(r.host), `${this.player(r.host)?.name} bestämmer just nu`);
+        if (m.pid === null) { r.host = null; return; }
+        const p = this.player(m.pid ?? pid); must(p && !p.bot && !p.gone); r.host = p.id; return;
+      }
       default: must(false, 'Okänt kommando');
     }
   }
@@ -180,7 +192,7 @@ export class Room {
     const r = this.r;
     must(r.players.length < MAX_PLAYERS, 'Rummet är fullt');
     const name = shuffle(BOTS.filter((b) => ![...r.players, ...r.benched].some((p) => p.name === b)), this.rng)[0] ?? 'Bot';
-    r.players.push({ id: 'p' + this.id(), token: '', name, color: this.freeColor(''), bot: true, auto: true, sips: 0 });
+    r.players.push({ id: 'p' + this.id(), token: '', name, color: this.freeColor(''), bot: true, auto: true, sips: 0, lv: r.botLv ?? 2 });
     r.seats = null;
   }
   private applyBots() {
@@ -199,7 +211,7 @@ export class Room {
     r.gives = r.gives.filter((g) => g.pid !== id);
     if (r.game?.s.pids.includes(id)) { p.gone = true; p.auto = true; } else r.players = r.players.filter((x) => x.id !== id);
     r.seats = r.seats?.filter((x) => x !== id) ?? null;
-    if (r.host === id) r.host = (r.players.find((x) => !x.bot && !x.gone && this.online(x.id)) ?? r.players.find((x) => !x.bot && !x.gone))?.id ?? null;
+    if (r.host === id) r.host = null;
   }
   private start(now: number) {
     const r = this.r, g = byId[r.sel], pids = this.seats();
@@ -247,7 +259,7 @@ export class Room {
       this.r.botAt = undefined; did = true;
       const pid = this.autos()[0];
       if (pid) {
-        const a = byId[g.id].bot(g.s, pid, this.ctx(now));
+        const a = byId[g.id].bot(g.s, pid, { ...this.ctx(now), lv: this.player(pid)?.lv ?? 2 });
         this.atomic(() => byId[g.id].act(this.r.game!.s, pid, a, this.ctx(now)));
         this.settle(now);
       }
@@ -258,12 +270,12 @@ export class Room {
   view(pid: string | null) {
     const r = this.r, g = r.game;
     return {
-      code: r.code, you: pid, host: r.host, hostOnline: !!r.host && this.online(r.host),
+      code: r.code, you: pid, host: r.host, hostOnline: !r.host || this.online(r.host),
       players: r.players.filter((p) => !p.gone || g?.s.pids.includes(p.id)).map((p) => ({
-        id: p.id, name: p.name, color: p.color, bot: !!p.bot, auto: !!p.auto, dry: !!p.dry, gone: !!p.gone, sips: p.sips, on: !!p.bot || this.online(p.id), wins: r.trophies[p.id] ?? 0,
+        id: p.id, name: p.name, color: p.color, bot: !!p.bot, lv: p.lv ?? 2, auto: !!p.auto, dry: !!p.dry, gone: !!p.gone, sips: p.sips, on: !!p.bot || this.online(p.id), wins: r.trophies[p.id] ?? 0,
       })),
       sel: r.sel, opts: this.options(r.sel), seats: this.seats(),
-      bots: r.bots, sound: r.sound ?? { fx: true, music: 'off', vol: 2 }, drink: { on: r.drink.on, level: r.drink.level },
+      bots: r.bots, botLv: r.botLv ?? 2, sound: r.sound ?? { fx: true, music: 'off', vol: 2 }, drink: { on: r.drink.on, level: r.drink.level },
       feed: r.feed, gives: r.gives.filter((x) => pid === null || x.pid === pid),
       game: g ? { id: g.id, key: g.key, v: byId[g.id].view(g.s, pid), waiting: g.s.over ? [] : byId[g.id].waiting(g.s) } : null,
     };

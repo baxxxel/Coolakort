@@ -8,7 +8,10 @@ export interface Ctx {
   drink(pid: string, n: number, reason: string): void;
   /** Spelaren får dela ut klunkar. */
   give(pid: string, n: number, reason: string): void;
+  /** Botens nivå: 1 lätt, 2 vanlig, 3 svår. */
+  lv?: Lv;
 }
+export type Lv = 1 | 2 | 3;
 
 export interface Opt {
   id: string;

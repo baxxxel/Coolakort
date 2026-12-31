@@ -86,7 +86,8 @@ export const gin: Game<S> = {
   },
   tick(s, ctx) { s.round++; deal(s, ctx.rng); },
   bot(s, pid, ctx) {
-    const h = s.hands[pid];
+    const h = s.hands[pid], lv = ctx.lv ?? 2;
+    if (lv === 1 && s.phase === 'draw') return { t: 'draw', from: s.pile.length && ctx.rng() < 0.2 ? 'pile' : 'deck' };
     if (s.phase === 'draw') {
       const t = s.pile[s.pile.length - 1], now = bestMelds(h);
       const better = t && bestMelds([...h, t]).melds.flat().includes(t) && bestMelds([...h, t]).dead <= now.dead;
@@ -94,6 +95,17 @@ export const gin: Game<S> = {
     }
     const near = (c: Card) => h.filter((x) => x !== c && (rank(x) === rank(c) || (x[0] === c[0] && Math.abs(rank(x) - rank(c)) <= 2))).length;
     const o = h.filter((c) => c !== s.took).map((c) => ({ c, d: bestMelds(h.filter((x) => x !== c)).dead })).sort((a, b) => a.d - b.d || near(a.c) - near(b.c) || pip(b.c) - pip(a.c))[0];
+    if (lv === 1) {
+      if (o.d <= 4) return { t: 'knock', c: o.c };
+      return { t: 'discard', c: ctx.rng() < 0.55 ? o.c : pick(h.filter((c) => c !== s.took), ctx.rng) };
+    }
+    if (lv === 3) {
+      if (o.d === 0 || (o.d <= 10 && (s.deck.length > 14 || o.d <= 4))) return { t: 'knock', c: o.c };
+      // Behåller den hand som flest osedda kort kan förbättra.
+      const unseen = deck52().filter((c) => !h.includes(c) && !s.pile.includes(c));
+      const v = h.filter((c) => c !== s.took).map((c) => { const left = h.filter((x) => x !== c), d = bestMelds(left).dead; return { c, v: d - 0.9 * unseen.filter((u) => bestMelds([...left, u]).dead < d).length }; }).sort((a, b) => a.v - b.v || pip(b.c) - pip(a.c))[0];
+      return { t: 'discard', c: v.c };
+    }
     return { t: o.d <= 10 && (o.d < 6 || ctx.rng() < 0.7) ? 'knock' : 'discard', c: o.c };
   },
 };

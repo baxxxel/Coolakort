@@ -48,7 +48,7 @@ for (const g of GAMES) {
     let now = 1e12;
     const room = new Room(newRoom('TEST', now), rng, () => true);
     for (let i = 0; i < n; i++) room.join('token-token-token-' + i, 'S' + i, '', now);
-    const host = room.r.host!;
+    const host = room.r.players[0].id; ok(room.r.host === null, 'ingen är värd från början');
     room.handle(host, { t: 'select', id: g.id }, now);
     for (const o of g.options) room.handle(host, { t: 'opt', k: o.id, v: o.choices[Math.floor(rng() * o.choices.length)][0] }, now);
     room.handle(host, { t: 'drink', on: true, level: seed % 2 ? 'normal' : 'calm' }, now);
@@ -61,7 +61,7 @@ for (const g of GAMES) {
       else {
         now += 1000;
         const pid = wait[Math.floor(rng() * wait.length)];
-        try { room.handle(pid, { t: 'g', a: g.bot(s, pid, room.ctx(now)) }, now); }
+        try { room.handle(pid, { t: 'g', a: g.bot(s, pid, { ...room.ctx(now), lv: ([1, 2, 3] as const)[(s.pids.indexOf(pid) + seed) % 3] }) }, now); }
         catch (err) { ok(false, `${g.id} seed ${seed} ${s.phase ?? s.in?.phase}: ${err}`); break; }
         // Andras hemligheter får aldrig läcka i vyn.
         if (k % 25 === 0) leak(room, g.id);
@@ -127,6 +127,16 @@ for (const g of GAMES) {
   ok(fails({ t: 'start' }) && !room.r.game, 'för få spelare');
   act({ t: 'bots', on: true }); act({ t: 'start' }); room.r.game!.s.over = { winners: [a], rows: [] }; act({ t: 'bots', on: false });
   ok(fails({ t: 'start' }) && room.r.game && n() === 2, 'misslyckad omstart ändrar inget');
+  // Nivåer
+  act({ t: 'botlv', lv: 3 }); ok(room.r.players.filter((p) => p.bot).every((p) => p.lv === 3) && fails({ t: 'botlv', lv: 9 }), 'nivå på alla');
+  const x = room.r.players.find((p) => p.bot)!; act({ t: 'botlv', lv: 1, pid: x.id }); ok(x.lv === 1, 'nivå på en');
+  // Styrning
+  const c = room.join('token-token-token-c', 'C', '', now).id, by = (who: string, m: any) => { try { room.handle(who, m, now); return true; } catch { return false; } };
+  room.handle(a, { t: 'end' }, now);
+  ok(by(c, { t: 'select', id: 'poker' }) && by(a, { t: 'select', id: 'plump' }), 'alla får styra från början');
+  ok(by(c, { t: 'host', pid: c }) && !by(a, { t: 'select', id: 'poker' }) && !by(a, { t: 'host', pid: a }) && by(c, { t: 'select', id: 'poker' }), 'bara en styr');
+  room.online = (p) => p !== c; ok(by(a, { t: 'host', pid: null }) && by(a, { t: 'select', id: 'plump' }), 'släpps fri när den som styr är borta'); room.online = () => true;
+  room.handle(a, { t: 'host', pid: c }, now); room.handle(c, { t: 'leave' }, now); ok(room.r.host === null, 'alla styr när den som styrde lämnar');
   // Inget tak på klunkar
   const b = room.join('token-token-token-b', 'B', '', now).id; act({ t: 'drink', on: true, level: 'normal' });
   for (let i = 0; i < 20; i++) room.ctx(now).drink(b, 2, 'test'); ok(room.player(b)!.sips === 40, 'inget tak');

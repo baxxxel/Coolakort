@@ -69,8 +69,10 @@ export const sjon: Game<S> = {
   },
   bot(s, pid, ctx) {
     const mine = [...new Set(s.hands[pid].map(rank))], open = s.pids.filter((p) => p !== pid && s.hands[p].length);
+    const lv = ctx.lv ?? 2, n = (r: number) => s.hands[pid].filter((c) => rank(c) === r).length;
     const k = s.known.filter((x) => mine.includes(x.r) && open.includes(x.pid));
-    if (k.length && ctx.rng() < 0.7) { const x = pick(k, ctx.rng); return { t: 'ask', to: x.pid, r: x.r }; }
+    if (k.length && ctx.rng() < [0.15, 0.7, 1][lv - 1]) { const x = lv === 3 ? k.sort((a, b) => n(b.r) - n(a.r))[0] : pick(k, ctx.rng); return { t: 'ask', to: x.pid, r: x.r }; }
+    if (lv === 3) return { t: 'ask', to: [...open].sort((a, b) => s.hands[b].length - s.hands[a].length)[0], r: pick(mine.filter((r) => n(r) === Math.max(...mine.map(n))), ctx.rng) };
     return { t: 'ask', to: pick(open, ctx.rng), r: pick(mine, ctx.rng) };
   },
 };
