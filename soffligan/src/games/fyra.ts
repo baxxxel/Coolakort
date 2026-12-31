@@ -25,7 +25,7 @@ export function findLine(g: S['grid'], cell: number): number[] {
 }
 
 export const fyra: Game<S> = {
-  id: 'fyra', name: 'Fyra i rad', min: 2, max: 2,
+  id: 'fyra', name: 'Fyra i rad', min: 2, max: 2, cat: 'brade',
   blurb: 'Släpp brickor och få fyra på rad före din motståndare.',
   rules: ['Turas om att släppa en bricka i valfri kolumn.', 'Först med fyra i rad vinner: vågrätt, lodrätt eller diagonalt.'],
   drinkRules: ['Förlorad omgång: 2 klunkar', 'Oavgjort: båda dricker 1'],

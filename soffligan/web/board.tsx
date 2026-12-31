@@ -89,7 +89,7 @@ function Lobby({ room, url }: { room: View; url: string }) {
         <div class="joinbox"><Qr url={url} /><div><span>Skanna eller gå till</span><b class="host">{location.host}/spela</b><span>och skriv koden</span><b class="codebig">{room.code}</b></div></div>
       </div>
       <div class="right">
-        <div class={cx('who2', humans > 8 && 'dense')}>{humans ? room.players.map((p) => <span key={p.id} class={cx('pl', !p.on && 'off')}><Dot p={p} size={38} /><b>{p.name}</b>{p.wins > 0 && <em>{p.wins} ★</em>}</span>) : <Say big>Första mobilen som går med blir värd och väljer spel.</Say>}</div>
+        <div class={cx('who2', humans > 8 && 'dense')}>{humans ? room.players.map((p) => <span key={p.id} class={cx('pl', !p.on && 'off')}><Dot p={p} size={38} /><b>{p.name}</b>{p.wins > 0 && <em>{p.wins} ★</em>}</span>) : <Say big>Gå med på mobilen, sedan väljer ni spel där.</Say>}</div>
         {humans > 0 && <div class="nextg"><span>Nästa spel</span><h2>{g.name}</h2><p>{g.blurb}</p>{room.drink.on && <span class="pill">Dricklek på</span>}</div>}
       </div>
       {!document.fullscreenElement && <p class="hint">Tryck på mittknappen för helskärm och ljud</p>}

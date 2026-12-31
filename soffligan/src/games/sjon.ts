@@ -31,7 +31,7 @@ function settle(s: S, from: string) {
 }
 
 export const sjon: Game<S> = {
-  id: 'sjon', name: 'Finns i sjön', min: 2, max: 8,
+  id: 'sjon', name: 'Finns i sjön', min: 2, max: 8, cat: 'kort',
   blurb: 'Fråga de andra efter kort och samla fyrtal.',
   rules: ['Välj en valör du har på handen och fråga en spelare. Har spelaren några får du alla och frågar igen.', 'Annars finns de i sjön: du drar ett kort och turen går vidare.', 'Fyrtal läggs ner direkt. Flest fyrtal vinner.'],
   drinkRules: ['Lämnar ifrån dig kort: 1 klunk', 'Fyrtal: dela ut 2 klunkar'],

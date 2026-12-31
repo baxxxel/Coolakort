@@ -37,7 +37,7 @@ function start(s: S, rng: () => number) {
 const guessers = (s: S) => (s.teams ? s.teams[activeTeam(s)] : s.pids).filter((p) => p !== s.psychic);
 
 export const vaglangd: Game<S> = {
-  id: 'vaglangd', name: 'Wavelength', min: 2, max: 16,
+  id: 'vaglangd', name: 'Wavelength', min: 2, max: 16, cat: 'fest',
   blurb: 'En ser målet och ger en ledtråd. Resten vrider visaren.',
   rules: [
     'Ledtrådsgivaren ser var målet ligger mellan två motsatser och ger en ledtråd.',

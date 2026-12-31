@@ -13,6 +13,8 @@ export async function newRoomCode(): Promise<string> {
   if (!r.ok) throw new Error('Rummet kunde inte skapas');
   return ((await r.json()) as { code: string }).code;
 }
+/** Skillnaden mellan serverns klocka och den här enhetens. */
+export const clock = { skew: 0 };
 export type Status = 'connecting' | 'open' | 'gone' | 'left';
 
 /** Håller anslutningen vid liv och återansluter av sig själv. */
@@ -34,7 +36,7 @@ export function useRoom(code: string | null, hello: () => any, onErr?: (m: strin
         lastPong = Date.now();
         if (e.data === 'pong') return;
         const m = JSON.parse(e.data);
-        if (m.t === 'state') { setRoom(m.v); setStatus('open'); }
+        if (m.t === 'state') { if (m.now) clock.skew = m.now - Date.now(); setRoom(m.v); setStatus('open'); }
         else if (m.t === 'err') onErr?.(m.msg);
         else if (m.t === 'gone' || m.t === 'left') { dead = true; setStatus(m.t); s.close(); }
       };

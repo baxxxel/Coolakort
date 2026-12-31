@@ -35,7 +35,7 @@ function deal(s: S, rng: () => number) {
 }
 
 export const plump: Game<S> = {
-  id: 'plump', name: 'Plump', min: 2, max: 12,
+  id: 'plump', name: 'Plump', min: 2, max: 12, cat: 'kort',
   blurb: 'Bjud exakt hur många stick du tar. Missar du får du en plump.',
   rules: [
     'Alla bjuder hur många stick de tror att de tar. Given bjuder sist och får inte bjuda så att summan går jämnt ut.',

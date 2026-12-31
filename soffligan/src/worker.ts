@@ -60,7 +60,7 @@ export class PartyRoom extends DurableObject<Env> {
     return new Response(null, { status: 101, webSocket: client });
   }
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
-    if (!this.room || typeof raw !== 'string' || raw.length > 4000) return;
+    if (!this.room || typeof raw !== 'string' || raw.length > 24000) return;
     let m: any;
     try { m = JSON.parse(raw); } catch { return; }
     const tag = (ws.deserializeAttachment() ?? {}) as Tag;

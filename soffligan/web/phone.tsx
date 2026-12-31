@@ -143,13 +143,29 @@ const Control = ({ room, send, host }: { room: View; send: (m: any) => void; hos
   </div>
 );
 
+const CATS: ['fest' | 'kort' | 'brade', string][] = [['fest', 'Fest och ord'], ['kort', 'Kortspel'], ['brade', 'Två lag']];
+/** Regler med bilder från TV:n och mobilen. Går att öppna när som helst. */
+const Rules = ({ g, drink, close }: { g: (typeof GAMES)[number]; drink: boolean; close: () => void }) => (
+  <div class="sheet regler" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) close(); }}>
+    <div class="inner">
+      <div class="sheethead"><h2>{g.name}</h2><button class="menu" onClick={close}>Stäng</button></div>
+      <Say>{g.blurb} {g.min === g.max ? `${g.min}` : `${g.min}–${g.max}`} spelare{g.people ? ', utan bottar' : ''}.</Say>
+      <div class="bilder"><figure><img src={`/spela/bilder/${g.id}-tv.webp`} width="640" height="360" alt={`${g.name} på TV:n`} loading="lazy" /><figcaption>På TV:n</figcaption></figure><figure><img src={`/spela/bilder/${g.id}-mobil.webp`} width="300" height="610" alt={`${g.name} på mobilen`} loading="lazy" /><figcaption>På mobilen</figcaption></figure></div>
+      <ol>{g.rules.map((r) => <li key={r}>{r}</li>)}</ol>
+      {drink && <><b>Dricklek</b><ul>{g.drinkRules.map((r) => <li key={r}>{r}</li>)}</ul></>}
+    </div>
+  </div>
+);
+
 function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host: boolean }) {
-  const g = byId[room.sel], here = room.players, me = P(room, room.you!), seats = room.seats, few = seats.length < g.min;
+  const g = byId[room.sel], here = room.players, me = P(room, room.you!), seats = room.seats, few = seats.length < g.min, [rules, setRules] = useState(false);
   return (
     <>
       <h2 class="title">{host ? 'Välj spel' : g.name}</h2>
-      {host ? <div class="games">{GAMES.map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
+      {host ? <>{CATS.map(([c, l]) => <div key={c}><h3 class="cat">{l}</h3><div class="games">{GAMES.filter((x) => x.cat === c).map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div></div>)}</> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
       <Say>{g.blurb}</Say>
+      <Btn kind="quiet" onClick={() => setRules(true)}>Regler och bilder</Btn>
+      {rules && <Rules g={g} drink={room.drink.on} close={() => setRules(false)} />}
       {host && <Options room={room} send={send} g={g} />}
       <div class="opt"><span>{host && here.length > g.min ? 'Med i spelet, tryck för att ändra' : 'I rummet'}</span>
         <div class="chips">{here.map((p) => <button key={p.id} disabled={!host} class={cx('chipb', seats.includes(p.id) && 'on', !p.on && 'off')} onClick={() => send({ t: 'seat', pid: p.id })}><Dot p={p} size={24} />{p.name}{p.wins > 0 && <em>{p.wins} ★</em>}</button>)}</div></div>
@@ -158,18 +174,20 @@ function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host:
       {host && <SoundBox room={room} send={send} />}
       {host && <DrinkSwitch room={room} send={send} />}
       {room.drink.on && <label class="check"><input type="checkbox" checked={me.dry} onChange={(e) => send({ t: 'dry', on: (e.target as HTMLInputElement).checked })} />Jag kör alkoholfritt och får utmaningar i stället</label>}
-      <details><summary>Så spelar ni {g.name}</summary><ul>{[...g.rules, ...(room.drink.on ? g.drinkRules : [])].map((r) => <li key={r}>{r}</li>)}</ul></details>
+      {g.people && here.some((p) => p.bot) && <Say>Bottar kan inte vara med i det här spelet.</Say>}
       {host && <Actions><Btn kind="main" disabled={few} onClick={() => send({ t: 'start' })}>{few ? `Kräver minst ${g.min} spelare` : `Starta ${g.name}`}</Btn></Actions>}
     </>
   );
 }
 
 function Menu({ room, me, host, send, close }: { room: View; me: string; host: boolean; send: (m: any) => void; close: () => void }) {
-  const g = room.game && byId[room.game.id], mine = P(room, me), [name, setName] = useState(mine.name), [sure, setSure] = useState(false), live = g && !room.game!.v.over ? Object.keys(g.live ?? {}) : [];
+  const g = room.game && byId[room.game.id], mine = P(room, me), [name, setName] = useState(mine.name), [sure, setSure] = useState(false), [rules, setRules] = useState(false), live = g && !room.game!.v.over ? Object.keys(g.live ?? {}) : [];
   return (
     <div class="sheet" onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="inner">
         <div class="sheethead"><h2>Rum {room.code}</h2><button class="menu" onClick={close}>Stäng</button></div>
+        {g && <Btn kind="quiet" onClick={() => setRules(true)}>Regler för {g.name}</Btn>}
+        {rules && g && <Rules g={g} drink={room.drink.on} close={() => setRules(false)} />}
         {host && g && (sure ? <div class="vote"><span>Spelet avslutas för alla i rummet.</span><div class="row3"><Btn kind="quiet" onClick={() => setSure(false)}>Ångra</Btn><Btn kind="main" onClick={() => { send({ t: 'end' }); close(); }}>Ja, avsluta</Btn></div></div> : <Btn onClick={() => setSure(true)}>Avsluta spelet</Btn>)}
         {host && live.length > 0 && <Options room={room} send={send} g={g!} only={live} />}
         <Control room={room} send={send} host={host} />
@@ -177,7 +195,6 @@ function Menu({ room, me, host, send, close }: { room: View; me: string; host: b
         {host && <BotSwitch room={room} send={send} />}
       {host && <SoundBox room={room} send={send} />}
         {room.drink.on && <label class="check"><input type="checkbox" checked={mine.dry} onChange={(e) => send({ t: 'dry', on: (e.target as HTMLInputElement).checked })} />Jag kör alkoholfritt</label>}
-        {g && <details><summary>Regler för {g.name}</summary><ul>{[...g.rules, ...(room.drink.on ? g.drinkRules : [])].map((r) => <li key={r}>{r}</li>)}</ul></details>}
         {host && room.players.filter((p) => p.id !== me && !p.gone).map((p) => (
           <div class="prow" key={p.id}><Dot p={p} /><b>{p.name}</b><small>{p.bot ? `Bot, ${BOT_LV[p.lv - 1][1].toLowerCase()}` : p.on ? (p.auto ? 'Autospelas' : '') : 'Borta'}</small>
             {!p.bot && room.game && <button onClick={() => send({ t: 'auto', pid: p.id, on: !p.auto })}>{p.auto ? 'Låt spela själv' : 'Autospela'}</button>}

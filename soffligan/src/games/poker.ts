@@ -93,7 +93,7 @@ function finish(s: S, ctx: any) {
 }
 
 export const poker: Game<S> = {
-  id: 'poker', name: 'Poker', min: 2, max: 10,
+  id: 'poker', name: 'Poker', min: 2, max: 10, cat: 'kort',
   blurb: 'Texas hold’em med dina kort på mobilen och bordet på TV:n.',
   rules: ['Texas hold’em utan gräns. Ni väljer hur många marker alla börjar med.', 'Small blind börjar på 10 och big blind på 20. De dubblas efter hand och flyttas ett steg per hand, liksom dealern.', 'Sist kvar vinner, eller den som har mest när händerna är slut.'],
   drinkRules: ['Förlorad visning: 1 klunk', 'Slut på marker: 2 klunkar', 'Stor pott: dela ut 1 klunk'],

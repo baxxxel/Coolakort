@@ -51,7 +51,7 @@ const go = (s: S, pid: string, ctx: any) => {
 };
 
 export const julia: Game<S> = {
-  id: 'julia', name: 'Julia-sjuan', min: 2, max: 8,
+  id: 'julia', name: 'Julia-sjuan', min: 2, max: 8, cat: 'kort',
   blurb: 'Fem rundor med olika regler. Lägst poäng vinner.',
   rules: [
     'Alla får lika många kort. Går det inte jämnt ut läggs klöver 2, och vid behov fler tvåor, utanför leken.',

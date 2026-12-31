@@ -52,6 +52,7 @@ export class Room {
     return {
       rng: this.rng, now,
       human: (p) => { const x = this.player(p); return !!x && !x.bot && !x.auto && !x.gone && this.online(p); },
+      level: (p) => this.player(p)?.lv ?? 2,
       name: (p) => this.player(p)?.name ?? 'Någon',
       drink: (p, n, reason) => this.sip(p, n, reason, now),
       give: (p, n, reason) => {
@@ -102,7 +103,7 @@ export class Room {
   private max() { const g = byId[this.r.sel]; return g.maxFor?.(this.options(g.id)) ?? g.max; }
   /** Vilka som får plats. Vinnaren stannar, sedan de som spelat minst. */
   seats(): string[] {
-    const max = this.max(), all = this.r.players.filter((p) => !p.gone).map((p) => p.id);
+    const max = this.max(), all = this.r.players.filter((p) => !p.gone && !(p.bot && byId[this.r.sel].people)).map((p) => p.id);
     const chosen = this.r.seats?.filter((p) => all.includes(p));
     if (chosen?.length) return chosen.slice(0, max);
     if (all.length <= max) return all;

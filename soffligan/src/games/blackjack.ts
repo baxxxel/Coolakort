@@ -49,7 +49,7 @@ const settle = (s: S, ctx: any) => {
 };
 
 export const blackjack: Game<S> = {
-  id: 'blackjack', name: 'Blackjack', min: 1, max: 12,
+  id: 'blackjack', name: 'Blackjack', min: 1, max: 12, cat: 'kort',
   blurb: 'Kom närmare 21 än banken. Alla spelar samtidigt.',
   rules: ['Alla satsar och får två kort. Ta kort, stanna, dubbla eller dela par.', 'Banken stannar på 17. Blackjack betalar 3 till 2.', 'Tar markerna slut lånar du 500 av banken. Lånet dras av i slutresultatet.'],
   drinkRules: ['Förlorad hand: 1 klunk', 'Blackjack: dela ut 2 klunkar'],
