@@ -263,3 +263,4 @@ textarea{width:100%;border:0;border-radius:4px;background:var(--paper);color:var
 .ljud{display:grid}.ljudrad{display:flex;align-items:center;gap:12px;min-height:50px;border-bottom:2px solid var(--line)}.ljudrad>span{flex:1;font-size:16px;color:var(--mint)}.stil{flex:1;text-align:left;min-height:46px;padding:0 10px;font-weight:600;border-radius:4px}.stil.on{background:var(--paper);color:var(--ink);font-weight:700}
 .prov{min-height:44px;min-width:112px;padding:0 10px;font-weight:700;border-radius:4px;box-shadow:inset 0 0 0 2px #ffffff52}.prov.on{background:var(--mustard);color:var(--ink);box-shadow:none}.prov:disabled{opacity:.4}
 .folk .btn{margin-top:4px}.prow small{min-width:0}.prow .bort{color:var(--mustard)}.game .prow small{color:var(--mint)}
+.btn.tryckt:not(:disabled){transform:translateY(2px);box-shadow:inset 0 -2px 0 #0000002e;filter:brightness(.86)}button:not(.btn):active,.tryckt:not(.btn,.switch,.menu,.link){filter:brightness(.88)}
