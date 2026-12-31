@@ -7,6 +7,7 @@ import { COLORS, BOT_LV, LEVELS, MUSIC, View } from '../src/core';
 import { GAMES, byId } from '../src/games';
 import { Standings } from './standings';
 import { UI } from './games';
+import { useLeft } from './games/fest';
 import { connected, newRoomCode, store, useRoom } from './net';
 import { Actions, Btn, Dot, P, Say, Scores, cx, plural, sides } from './ui';
 
@@ -58,9 +59,13 @@ const Swatches = ({ color, set, taken = [] }: { color: string; set: (c: string) 
 
 function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
   const [toast, setToast] = useState(''), tt = useRef<any>(null), [menu, setMenu] = useState(false);
-  const { room, status, send } = useRoom(code, () => ({ t: 'join', token, name: store.get('name'), color: store.get('color') }), (m) => { setToast(m); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 2600); });
-  useEffect(() => { if (status === 'gone') exit(`Rummet ${code} finns inte. Kolla koden på TV:n.`); if (status === 'left') exit('Du har lämnat rummet.'); }, [status]);
+  const { room, status, send, slow, busy, starting } = useRoom(code, () => ({ t: 'join', token, name: store.get('name'), color: store.get('color') }), (m) => { setToast(m); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 2600); });
+  useEffect(() => { if (status === 'gone') exit(`Rummet ${code} finns inte. Kolla koden på TV:n.`); if (status === 'left') exit('Du är inte längre med i rummet.'); }, [status]);
 
+  // Knappen man tryckte på ser nedtryckt ut tills servern svarat, så att det alltid syns att trycket tog.
+  const last = useRef<HTMLElement | null>(null);
+  useEffect(() => { const f = (e: Event) => { const b = (e.target as Element).closest?.('button'); last.current?.classList.remove('tryckt'); last.current = b as HTMLElement | null; b?.classList.add('tryckt'); }; document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, []);
+  useEffect(() => { if (busy) return; const t = setTimeout(() => last.current?.classList.remove('tryckt'), 120); return () => clearTimeout(t); }, [busy, room]);
   const me = room?.you ?? '', g = room?.game, myTurn = !!g?.waiting.includes(me);
   const [stand, setStand] = useState(false);
   useEffect(() => { if (myTurn) navigator.vibrate?.(60); }, [myTurn, g?.key]);
@@ -79,10 +84,11 @@ function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
       <header class="bar"><Dot p={mine} size={30} /><b>{mine.name}</b>{room.drink.on && <span class="sips">{mine.dry ? 'Alkoholfritt' : plural(mine.sips, 'klunk', 'klunkar')}</span>}{host && <button class={cx('menu', 'mute', room.sound.mute && 'off')} aria-pressed={!!room.sound.mute} aria-label={room.sound.mute ? 'Slå på ljudet på TV:n' : 'Tysta TV:n'} onClick={() => send({ t: 'sound', mute: !room.sound.mute })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{room.sound.mute ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12" />}</svg></button>}{g && <button class="menu mute" aria-label="Ställning" onClick={() => setStand(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 21V14H8.8V21M8.8 21V7H15.2V21M15.2 21V11H21.5V21M1 21H23" /></svg></button>}<button class="menu" onClick={() => setMenu(true)}>Meny</button></header>
       {status !== 'open' && <div class="offline">Tappade kontakten, ansluter igen</div>}
       {!room.hostOnline && !host && <div class="offline">{P(room, room.host!).name} bestämmer men är borta. <button onClick={() => send({ t: 'host', pid: null })}>Låt alla bestämma</button></div>}
-      <main class={cx('game', g && 'g-' + g.id)}>{g ? <Playing room={room} me={me} send={send} host={host} myTurn={myTurn} /> : <Lobby room={room} send={send} host={host} />}</main>
+      <main class={cx('game', g && 'g-' + g.id)}>{g ? <Playing room={room} me={me} send={send} host={host} myTurn={myTurn} /> : <Lobby room={room} send={send} host={host} starting={starting} />}</main>
       {stand && <Standings room={room} close={() => setStand(false)} />}
       {menu && <Menu room={room} me={me} host={host} send={send} close={() => setMenu(false)} />}
       <Drinks room={room} me={me} send={send} />
+      {slow && !toast && status === 'open' && <div class="toast vantar" role="status">Skickar</div>}
       {toast && <div class="toast" role="alert">{toast}</div>}
     </>
   );
@@ -112,13 +118,15 @@ const DrinkSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => 
 );
 
 const SoundBox = ({ room, send }: { room: View; send: (m: any) => void }) => {
-  const s = room.sound;
+  const s = room.sound, left = useLeft(s.test?.until), now = left > 0 ? s.test!.what : null;
+  const prov = (k: string, n: string) => <button class={cx('prov', now === k && 'on')} disabled={s.mute} aria-label={now === k ? `Stoppa ${n}` : `Provlyssna på ${n} i tio sekunder`} onClick={() => send({ t: 'sound', test: now === k ? 'off' : k })}>{now === k ? `Stoppa (${left})` : 'Provlyssna'}</button>;
   return (
     <details class="soundbox"><summary>Ljud på TV:n<em>{s.mute ? 'Tystat' : [s.fx && 'Spelljud', s.music !== 'off' && MUSIC.find((m) => m[0] === s.music)![1]].filter(Boolean).join(', ') || 'Av'}</em></summary>
       <button class={cx('switch', s.fx && 'yes')} role="switch" aria-checked={s.fx} onClick={() => send({ t: 'sound', fx: !s.fx })}><b>Spelljud</b><i /></button>
-      <div class="opt"><span>Musik</span><div class="nums three">{MUSIC.map(([k, n]) => <button key={k} class={cx('chipb', s.music === k && 'on')} onClick={() => send({ t: 'sound', music: k })}>{n}</button>)}</div></div>
-      <div class="opt"><span>Volym</span><div class="seg">{['Låg', 'Mellan', 'Hög'].map((n, i) => <button key={n} class={cx(s.vol === i + 1 && 'on')} onClick={() => send({ t: 'sound', vol: i + 1 })}>{n}</button>)}</div></div>
-      <p class="hintp">Hörs inget? Tryck en gång på mittknappen på TV:ns fjärrkontroll.</p>
+      {s.fx && <div class="ljudrad"><span>Kort, marker, smällar och vinst</span>{prov('fx', 'spelljuden')}</div>}
+      <button class={cx('switch', s.music !== 'off' && 'yes')} role="switch" aria-checked={s.music !== 'off'} onClick={() => { if (s.music !== 'off') store.set('stil', s.music); send({ t: 'sound', music: s.music !== 'off' ? 'off' : store.get('stil') ?? 'soffa' }); }}><b>Musik</b><i /></button>
+      {s.music !== 'off' && <div class="ljud">{MUSIC.filter(([k]) => k !== 'off').map(([k, n]) => <div class="ljudrad" key={k}><button class={cx('stil', s.music === k && 'on')} aria-pressed={s.music === k} onClick={() => send({ t: 'sound', music: k })}>{n}</button>{prov(k, n)}</div>)}</div>}
+      <p class="hintp">{s.mute ? 'TV:n är tystad. Tryck på högtalaren högst upp för att höra något.' : 'Hörs inget? Tryck en gång på mittknappen på TV:ns fjärrkontroll.'}</p>
     </details>
   );
 };
@@ -157,7 +165,7 @@ const Rules = ({ g, drink, close }: { g: (typeof GAMES)[number]; drink: boolean;
   </div>
 );
 
-function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host: boolean }) {
+function Lobby({ room, send, host, starting }: { room: View; send: (m: any) => void; host: boolean; starting: boolean }) {
   const g = byId[room.sel], here = room.players, me = P(room, room.you!), seats = room.seats, few = seats.length < g.min, [rules, setRules] = useState(false);
   return (
     <>
@@ -169,14 +177,30 @@ function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host:
       {host && <Options room={room} send={send} g={g} />}
       <div class="opt"><span>{host && here.length > g.min ? 'Med i spelet, tryck för att ändra' : 'I rummet'}</span>
         <div class="chips">{here.map((p) => <button key={p.id} disabled={!host} class={cx('chipb', seats.includes(p.id) && 'on', !p.on && 'off')} onClick={() => send({ t: 'seat', pid: p.id })}><Dot p={p} size={24} />{p.name}{p.wins > 0 && <em>{p.wins} ★</em>}</button>)}</div></div>
+      {host && <People room={room} me={me.id} send={send} />}
       {host && <Control room={room} send={send} host={host} />}
       {host && <BotSwitch room={room} send={send} />}
       {host && <SoundBox room={room} send={send} />}
       {host && <DrinkSwitch room={room} send={send} />}
       {room.drink.on && <label class="check"><input type="checkbox" checked={me.dry} onChange={(e) => send({ t: 'dry', on: (e.target as HTMLInputElement).checked })} />Jag kör alkoholfritt och får utmaningar i stället</label>}
       {g.people && here.some((p) => p.bot) && <Say>Bottar kan inte vara med i det här spelet.</Say>}
-      {host && <Actions><Btn kind="main" disabled={few} onClick={() => send({ t: 'start' })}>{few ? `Kräver minst ${g.min} spelare` : `Starta ${g.name}`}</Btn></Actions>}
+      {host && <Actions><Btn kind="main" disabled={few || starting} onClick={() => send({ t: 'start' })}>{starting ? 'Startar' : few ? `Kräver minst ${g.min} spelare` : `Starta ${g.name}`}</Btn></Actions>}
     </>
+  );
+}
+
+/** Alla andra i rummet. Den som bestämmer kan ta bort dem, även mitt i ett spel. */
+function People({ room, me, send }: { room: View; me: string; send: (m: any) => void }) {
+  const [sure, setSure] = useState<string | null>(null), folk = room.players.filter((p) => p.id !== me && !p.gone); if (!folk.length) return null;
+  return (
+    <div class="opt folk"><span>Spelare i rummet</span>
+      {folk.map((p) => <div class="prow" key={p.id}><Dot p={p} /><b>{p.name}</b>
+        {sure === p.id ? <><small>{room.game ? 'Servern spelar klart åt spelaren.' : 'Lämnar rummet.'}</small><button onClick={() => setSure(null)}>Ångra</button><button class="bort" onClick={() => { send({ t: 'kick', pid: p.id }); setSure(null); }}>Ja, ta bort</button></> : <><small>{p.bot ? `Bot, ${BOT_LV[p.lv - 1][1].toLowerCase()}` : p.on ? (p.auto ? 'Autospelas' : '') : 'Borta'}</small>
+          {!p.bot && room.game && <button onClick={() => send({ t: 'auto', pid: p.id, on: !p.auto })}>{p.auto ? 'Låt spela själv' : 'Autospela'}</button>}
+          {p.bot && <button onClick={() => send({ t: 'botlv', pid: p.id, lv: (p.lv % 3) + 1 })}>Byt nivå</button>}
+          <button onClick={() => setSure(p.id)}>Ta bort</button></>}</div>)}
+      {!room.game && (sure === 'alla' ? <div class="vote"><span>Alla utom du lämnar rummet, även bottarna. De kan gå med igen med koden.</span><div class="row3"><Btn kind="quiet" onClick={() => setSure(null)}>Ångra</Btn><Btn kind="main" onClick={() => { send({ t: 'kickall' }); setSure(null); }}>Ja, ta bort alla</Btn></div></div> : <Btn kind="quiet" onClick={() => setSure('alla')}>Ta bort alla</Btn>)}
+    </div>
   );
 }
 
@@ -195,12 +219,7 @@ function Menu({ room, me, host, send, close }: { room: View; me: string; host: b
         {host && <BotSwitch room={room} send={send} />}
       {host && <SoundBox room={room} send={send} />}
         {room.drink.on && <label class="check"><input type="checkbox" checked={mine.dry} onChange={(e) => send({ t: 'dry', on: (e.target as HTMLInputElement).checked })} />Jag kör alkoholfritt</label>}
-        {host && room.players.filter((p) => p.id !== me && !p.gone).map((p) => (
-          <div class="prow" key={p.id}><Dot p={p} /><b>{p.name}</b><small>{p.bot ? `Bot, ${BOT_LV[p.lv - 1][1].toLowerCase()}` : p.on ? (p.auto ? 'Autospelas' : '') : 'Borta'}</small>
-            {!p.bot && room.game && <button onClick={() => send({ t: 'auto', pid: p.id, on: !p.auto })}>{p.auto ? 'Låt spela själv' : 'Autospela'}</button>}
-            {p.bot && <button onClick={() => send({ t: 'botlv', pid: p.id, lv: (p.lv % 3) + 1 })}>Byt nivå</button>}
-            <button onClick={() => send({ t: 'kick', pid: p.id })}>Ta bort</button></div>
-        ))}
+        {host && <People room={room} me={me} send={send} />}
         <form class="opt" onSubmit={(e) => { e.preventDefault(); store.set('name', name.trim()); send({ t: 'me', name }); close(); }}>
           <span>Ditt namn och din färg</span><div class="row3"><input value={name} maxLength={14} aria-label="Ditt namn" onInput={(e) => setName((e.target as HTMLInputElement).value)} /><button class="btn">Spara</button></div>
           <Swatches color={mine.color} taken={room.players.filter((p) => p.id !== me).map((p) => p.color)} set={(c) => { store.set('color', c); send({ t: 'me', color: c }); }} />
@@ -227,4 +246,5 @@ function Drinks({ room, me, send }: { room: View; me: string; send: (m: any) => 
   if (!g) return null;
   return <div class="sheet drink"><div class="inner"><h2>Dela ut {plural(g.n, 'klunk', 'klunkar')}</h2><Say>{g.reason}</Say><div class="chips">{room.players.filter((p) => p.id !== me && !p.bot && !p.gone).map((p) => <button class="chipb on" key={p.id} onClick={() => send({ t: 'give', id: g.id, to: p.id })}><Dot p={p} size={24} />{p.name}{p.dry && <em>utmaning</em>}</button>)}</div><button class="link" onClick={() => send({ t: 'skipGive', id: g.id })}>Hoppa över</button></div></div>;
 }
+document.addEventListener('touchstart', () => {}, { passive: true }); // iPhone visar annars inte att knappen trycks ner
 render(<App />, document.getElementById('app')!);

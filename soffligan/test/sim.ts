@@ -138,6 +138,13 @@ for (const d of DECKS) {
   ok(cheapest([m(5), m(1), m(2), m(3)], [], 6).reduce((a, i) => a + D[i].v, 0) === 6, 'deal: betalar jämnt'); ok(cheapest([m(1)], [st(1, 'brun', 1) as any], 9).length === 2, 'deal: allt när det inte räcker');
 }
 
+// Ta bort alla, ta bort mitt i spelet och provlyssning
+{
+  const room = new Room(newRoom('ABCD', 1), rngOf(1), () => true); for (let i = 0; i < 4; i++) room.join('token-token-token-' + i, 'S' + i, '', 1); const [a, b] = room.r.players.map((p) => p.id), no = (p: string, m: any) => { try { room.handle(p, m, 5); return false; } catch { return true; } };
+  room.handle(a, { t: 'host', pid: a }, 1); ok(no(b, { t: 'kickall' }) && no(b, { t: 'kick', pid: a }) && no(b, { t: 'sound', test: 'disco' }), 'rum: bara spelledaren'); room.handle(a, { t: 'sound', test: 'disco' }, 5); ok(room.view(null).sound.test?.until === 10005 && room.view(null).sound.music === 'off', 'rum: provlyssning ändrar inte valet'); room.handle(a, { t: 'sound', test: 'off' }, 6); ok(!room.view(null).sound.test, 'rum: stoppa provlyssning');
+  room.handle(a, { t: 'select', id: 'sista' }, 1); room.handle(a, { t: 'start' }, 1); ok(no(a, { t: 'kickall' }), 'rum: inte mitt i spel'); room.handle(a, { t: 'kick', pid: b }, 1); ok(room.player(b)!.gone === true && room.r.game!.s.pids.includes(b), 'rum: borttagen spelas klart'); room.handle(a, { t: 'end' }, 1); ok(room.r.players.length === 3, 'rum: borttagen efter spelet'); room.handle(a, { t: 'bots', on: true }, 1); room.handle(a, { t: 'kickall' }, 1); ok(room.r.players.length === 1 && !room.r.bots && room.view(a).seats.length === 1, 'rum: ta bort alla');
+}
+
 const N = +(process.argv[2] ?? 60);
 for (const g of GAMES) {
   let steps = 0, played = 0, longest = 0, sips = 0; const counts = new Set<number>();

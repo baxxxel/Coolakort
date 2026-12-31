@@ -60,7 +60,13 @@ export function step(ac: BaseAudioContext, out: AudioNode, style: Exclude<Style,
 export class Speaker {
   ac: AudioContext | null = null;
   private music!: GainNode; private fxs!: GainNode; private n = 0; private at = 0; private last: Record<string, number> = {};
-  private set: Sound = { fx: true, music: 'off', vol: 2 };
+  private set: Sound = { fx: true, music: 'off', vol: 2 }; private base: Sound = this.set; private over: Partial<Sound> | null = null; private timers: any[] = [];
+  /** Spelar en stil eller alla spelljud en stund, sedan gäller det vanliga valet igen. */
+  preview(what: string | null, ms = 0) {
+    this.timers.forEach(clearTimeout); this.timers = []; this.over = what ? (what === 'fx' ? { music: 'off', fx: true } : { music: what as Style }) : null; this.apply(this.base); if (!what) return;
+    if (what === 'fx') ['card', 'flip', 'chip', 'turn', 'drop', 'good', 'bad', 'splash', 'boom', 'win'].forEach((n, i) => i * 950 < ms && this.timers.push(setTimeout(() => this.fx(n), 200 + i * 950)));
+    this.timers.push(setTimeout(() => this.preview(null), ms));
+  }
   /** Kräver ett knapptryck på TV:n i de flesta webbläsare. */
   start() {
     if (!this.ac) {
@@ -71,7 +77,8 @@ export class Speaker {
     this.ac.resume();
   }
   get on() { return this.ac?.state === 'running'; }
-  apply(s: Sound) {
+  apply(base: Sound) {
+    this.base = base; const s = { ...base, ...this.over };
     if (s.music !== this.set.music) this.n = 0;
     this.set = s; if (!this.ac) return;
     const v = s.mute ? 0 : [0, 0.35, 0.7, 1.1][s.vol], t = this.ac.currentTime;

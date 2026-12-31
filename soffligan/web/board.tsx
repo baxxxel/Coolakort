@@ -8,7 +8,7 @@ import type { View } from '../src/core';
 import { byId } from '../src/games';
 import { Speaker, soundFor } from './audio';
 import { UI } from './games';
-import { connected, newRoomCode, store, useRoom } from './net';
+import { clock, connected, newRoomCode, store, useRoom } from './net';
 import { Dot, P, Say, Scores, cx, plural, sides } from './ui';
 
 /** Hela TV-vyn ritas i 1280 × 720 och skalas, så att den ser likadan ut på alla boxar. */
@@ -59,6 +59,7 @@ function Screen({ code, gone }: { code: string; gone: () => void }) {
   // Visa sista draget en stund innan resultatet.
   useEffect(() => { setResult(false); if (!over) return; const t = setTimeout(() => { setResult(true); speaker.fx('win'); }, 2600); return () => clearTimeout(t); }, [over, g?.key]);
   const snd = room?.sound; useEffect(() => { if (snd) speaker.apply(snd as any); }, [snd?.fx, snd?.music, snd?.vol, snd?.mute]);
+  const test = room?.sound.test; useEffect(() => { const ms = test ? test.until - Date.now() - clock.skew : 0; speaker.preview(ms > 0 ? test!.what : null, ms); }, [test?.id]);
   const prev = useRef<any>(null);
   useEffect(() => { const p = prev.current; if (g && p && p.key === g.key) { const n = soundFor(g.id, p.v, g.v); if (n) speaker.fx(n); } prev.current = g; }, [g?.v]);
   const turn = g?.waiting.length === 1 ? g.waiting[0] : '';
