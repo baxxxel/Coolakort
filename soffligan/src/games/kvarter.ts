@@ -83,7 +83,7 @@ function effect(s: S, p: string, ids: number[] | null, ctx: any) {
 
 export const kvarter: Game<S> = {
   id: 'kvarter', name: 'Kvarteret', min: 2, max: 8, cat: 'kort',
-  blurb: 'Samla tre hela kvarter före alla andra. Ta hyra, sno gator och säg nej tack.',
+  like: 'Monopoly Deal', blurb: 'Samla tre hela kvarter före alla andra. Ta hyra, sno gator och säg nej tack.',
   rules: ['Först med tre olika hela kvarter framför sig vinner.', 'Varje tur får du två nya kort, eller fem om handen var tom. Sedan får du lägga högst tre kort.', 'Ett kort kan läggas som gata på bordet, som pengar i din bank eller användas för det som står på det. Gator kan inte läggas i banken.', 'Hyra: alla andra betalar hyran för ett av kvarteren på kortet. Hyra av en gäller valfritt kvarter men bara en person. Dubbel hyra läggs samtidigt och räknas som ett eget kort.', 'Du betalar från banken eller med gator på bordet, aldrig från handen. Du får ingen växel. Räcker det inte ger du allt du har.', 'Smygaren tar en gata, Bytet byter en gata. Ingen av dem fungerar på ett helt kvarter. Storkuppen tar ett helt kvarter.', 'Nej tack! stoppar något som drabbar dig. Den andra kan svara med ett eget Nej tack!', 'Kafé och takbar byggs på hela kvarter, inte på stationer eller verk. Takbar kräver kafé.', 'Kort som passar i flera kvarter kan du flytta fritt under din egen tur.', 'Har du fler än sju kort när turen är slut slänger du ner till sju.'],
   drinkRules: ['Betalar minst 5M på en gång: 1 klunk', 'Blir av med en gata: 1 klunk. Ett helt kvarter: 2 klunkar', 'Vinnaren delar ut 3 klunkar'],
   options: [],

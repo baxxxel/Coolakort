@@ -258,3 +258,4 @@ textarea{width:100%;border:0;border-radius:4px;background:var(--paper);color:var
 .ruta{display:grid;place-items:center;font:700 17px/1 'DejaVu Sans',system-ui,sans-serif;border-left:1px solid #21140d26}.ruta.v1{background:var(--g);color:#fff}.ruta.v-1{color:#B4472F}.ruta.egen{color:#1F62A8}.ruta.egen.v1{background:#1F62A8;color:#fff}
 .b-tarta .mid .say.big{font-size:29px}.b-tarta .seat mark{margin-left:2px}
 @media (max-width:380px){.namn{font-size:14px;padding:2px 4px}}
+.gbtn b span{display:block;font-size:13px;font-weight:500;color:var(--mint);margin-top:2px}.gbtn.on b span{color:var(--ink)}

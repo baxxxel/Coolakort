@@ -43,7 +43,7 @@ function slut(s: S, w: string, ctx: any) {
 
 export const tarta: Game<S> = {
   id: 'tarta', name: 'Tårtkuppen', min: 3, max: 7, cat: 'brade',
-  blurb: 'Någon tog tårtan. Fråga, uteslut och peka ut tjuven först.',
+  like: 'Cluedo', blurb: 'Någon tog tårtan. Fråga, uteslut och peka ut tjuven först.',
   rules: ['Tårtan är borta. Tre hemliga kort visar vem som tog den, vad den smugglades ut i och var den är gömd.', 'De andra 18 korten delas ut. Har du ett kort på handen är det alltså inte en del av svaret.', 'På din tur frågar du om en person, en sak och en plats. Platsen måste vara en annan än i din förra fråga.', 'Nästa person i tur som har något av korten visar ett av dem, bara för dig. Har den flera väljer den själv vilket.', 'Alla ser vem som saknade korten och vem som visade ett, men inte vilket.', 'Du får fråga om kort du själv har, för att lura de andra eller för att testa resten.', 'När du är säker pekar du ut tjuven på din tur, före eller efter din fråga. Rätt på alla tre vinner.', 'Pekar du fel är du ute, men du visar fortfarande kort när någon frågar. Är bara en kvar vinner den.', 'Bocka av i anteckningsboken på mobilen. Tryck på en ruta för att byta mellan nej, ja och kanske.'],
   drinkRules: ['Pekar ut fel: 3 klunkar', 'Ingen kan visa något kort: frågaren delar ut 1 klunk', 'Vinnaren delar ut 3 klunkar'],
   options: [{ id: 'auto', label: 'Anteckningar', choices: [['ja', 'Fylls i åt dig'], ['nej', 'Skriv själv']], def: 'ja' }],

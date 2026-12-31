@@ -17,7 +17,7 @@ const deal = (s: S, rng: () => number) => {
 };
 export const vem: Game<S> = {
   id: 'vem', name: 'Vem där?', min: 2, max: 2, cat: 'brade',
-  blurb: 'Ställ ja- och nejfrågor och ringa in motståndarens person. Välj tema eller slumpa.',
+  like: 'Vem är det?', blurb: 'Ställ ja- och nejfrågor och ringa in motståndarens person. Välj tema eller slumpa.',
   rules: ['Ni har varsin hemlig person. Ställ en fråga per tur: välj en färdig fråga eller fråga högt.', 'Fäll ner dem som inte stämmer.', 'Gissa när du är säker. Fel gissning kostar turen.'],
   drinkRules: ['Fel gissning: 2 klunkar', 'Förlorad omgång: 2 klunkar'],
   options: [{ id: 'theme', label: 'Tema', choices: [['slump', 'Slumpa'], ...DECKS.map((d): [string, string] => [d.id, d.name])], def: 'klassiska' }, { id: 'need', label: 'Först till', choices: [[1, '1 vinst'], [2, '2 vinster'], [3, '3 vinster']], def: 1 }],

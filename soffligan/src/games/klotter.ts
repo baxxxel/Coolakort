@@ -11,7 +11,7 @@ export const okPic = (v: any) => typeof v === 'string' && v.length < 20000 && /^
 
 export const klotter: Game<S> = {
   id: 'klotter', name: 'Klotterviskan', min: 3, max: 12, cat: 'fest', people: true,
-  blurb: 'Viskleken med teckningar. Rita ett ord, nästa gissar, nästa ritar gissningen.',
+  like: 'Gartic Phone', blurb: 'Viskleken med teckningar. Rita ett ord, nästa gissar, nästa ritar gissningen.',
   rules: ['Alla får varsitt hemligt ord och ritar det på mobilen.', 'Teckningen skickas till nästa person, som skriver vad den föreställer. Den gissningen ritas av personen efter, och så vidare.', 'Till sist visas varje kedja på TV:n, från ordet till det helt fel resultatet. Ge hjärtan till det bästa. Flest hjärtan vinner.'],
   drinkRules: ['Kedjan slutade fel: den som skrev sist dricker 1 klunk', 'Kedjan slutade rätt: den som hade ordet delar ut 2 klunkar'],
   options: [{ id: 'own', label: 'Orden', choices: [['nej', 'Slumpas fram'], ['ja', 'Alla hittar på själva']], def: 'nej' }],
