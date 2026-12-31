@@ -150,7 +150,7 @@ export function FacePic({ f, i }: { f: Face; i: number }) {
 }
 export const Person = ({ i, deck, down, on, onClick }: { i: number; deck: Deck; down?: boolean; on?: boolean; onClick?: () => void }) => {
   const T: any = onClick ? 'button' : 'div', f = deck.people[i];
-  return <T class={cx('person', down && 'down', on && 'on')} onClick={onClick}>{isKnown(f) ? <KnownPic p={f} i={i} fallback={deck.icon} /> : <FacePic f={f} i={i} />}<span class={Math.max(...f.name.split(/[ -]/).map((w) => w.length)) > 8 ? 'tight' : ''}>{f.name}</span></T>;
+  return <T class={cx('person', down && 'down', on && 'on')} onClick={onClick}>{isKnown(f) ? <KnownPic p={f} i={i} fallback={deck.icon} /> : <FacePic f={f} i={i} />}<span class={Math.max(...f.name.split(/[ -]/).map((w) => w.length)) > 7 ? 'tight' : ''}>{f.name}</span></T>;
 };
 
 export function Sea({ ships, shots, last, onCell, sel, size }: { ships: number[][]; shots: { c: number; hit: boolean }[]; last?: number; onCell?: (c: number) => void; sel?: number; size?: any }) {
