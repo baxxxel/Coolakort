@@ -1,0 +1,27 @@
+{
+  "name": "gillestugan",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node scripts/sajt.mjs",
+    "dev": "vite build && wrangler dev --ip 0.0.0.0 --port 8787",
+    "deploy": "vite build && node scripts/deploy.mjs",
+    "test": "tsx test/sim.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^6.0.1",
+    "@fontsource/shrikhand": "^6.0.0",
+    "preact": "^11.3.0",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261229.1",
+    "@preact/preset-vite": "^2.10.6",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}
