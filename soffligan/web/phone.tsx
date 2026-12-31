@@ -1,0 +1,196 @@
+import '@fontsource/shrikhand/latin-400.css';
+import '@fontsource-variable/outfit';
+import './style.css';
+import { render } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { COLORS, LEVELS, MUSIC, View } from '../src/core';
+import { GAMES, byId } from '../src/games';
+import { UI } from './games';
+import { connected, newRoomCode, store, useRoom } from './net';
+import { Actions, Btn, Dot, P, Say, Scores, cx, plural, sides } from './ui';
+
+const token = (() => { let t = store.get('token'); if (!t) { t = [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, '0')).join(''); store.set('token', t); } return t; })();
+const codeFromUrl = () => (new URLSearchParams(location.search).get('k') ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+
+function App() {
+  const urlCode = codeFromUrl(), last = store.get('code');
+  // Bara den som redan varit med i rummet hoppar rakt in.
+  const [code, setCode] = useState<string | null>(last && (!urlCode || urlCode === last) && store.get('name') ? last : null);
+  const [note, setNote] = useState('');
+  if (!connected) return <main class="wait"><h1 class="logo">Soffligan</h1><Say big>Spelservern är inte inkopplad än</Say><a class="link" href="/">Till startsidan</a></main>;
+  if (!code) return <Join preset={urlCode} note={note} go={(c) => { store.set('code', c); setNote(''); setCode(c); }} />;
+  return <InRoom key={code} code={code} exit={(m) => { store.set('code', null); history.replaceState(null, '', location.pathname); setNote(m); setCode(null); }} />;
+}
+
+function Join({ preset, note, go }: { preset: string; note: string; go: (c: string) => void }) {
+  const [code, setCode] = useState(preset), [name, setName] = useState(store.get('name') ?? ''), [color, setColor] = useState(store.get('color') ?? COLORS[Math.floor(Math.random() * COLORS.length)]);
+  const [err, setErr] = useState('');
+  const submit = (e: Event) => {
+    e.preventDefault();
+    if (code.length !== 4) return setErr('Koden är fyra bokstäver och står på TV:n.');
+    if (!name.trim()) return setErr('Skriv ditt namn.');
+    store.set('name', name.trim()); store.set('color', color); go(code);
+  };
+  const create = async () => {
+    if (!name.trim()) return setErr('Skriv ditt namn först.');
+    store.set('name', name.trim()); store.set('color', color);
+    try { go(await newRoomCode()); } catch { setErr('Det gick inte att skapa ett rum. Kontrollera nätet och försök igen.'); }
+  };
+  return (
+    <main class="join">
+      <h1 class="logo">Soffligan</h1>
+      <form onSubmit={submit}>
+        {(err || note) && <p class="error" role="alert">{err || note}</p>}
+        <label>Rumskod<input class="code" value={code} autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck={false} maxLength={4} placeholder="ABCD" onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase().replace(/[^A-Z]/g, ''))} /></label>
+        <label>Ditt namn<input value={name} maxLength={14} autocomplete="nickname" onInput={(e) => setName((e.target as HTMLInputElement).value)} /></label>
+        <Swatches color={color} set={setColor} />
+        <button class="btn main">Gå med</button>
+      </form>
+      <Say>Koden får du genom att öppna <b>{location.host}/tv</b> på TV:n.</Say>
+      <div><button class="link" onClick={create}>Spela utan TV</button><a class="link" href="/">Till startsidan</a></div>
+    </main>
+  );
+}
+const Swatches = ({ color, set, taken = [] }: { color: string; set: (c: string) => void; taken?: string[] }) => (
+  <div class="swatches" role="group" aria-label="Färg">{COLORS.map((c) => <button type="button" key={c} class={cx(c === color && 'on')} disabled={taken.includes(c)} style={{ background: c }} aria-label={`Färg ${COLORS.indexOf(c) + 1}`} onClick={() => set(c)} />)}</div>
+);
+
+function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
+  const [toast, setToast] = useState(''), tt = useRef<any>(null), [menu, setMenu] = useState(false);
+  const { room, status, send } = useRoom(code, () => ({ t: 'join', token, name: store.get('name'), color: store.get('color') }), (m) => { setToast(m); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 2600); });
+  useEffect(() => { if (status === 'gone') exit(`Rummet ${code} finns inte. Kolla koden på TV:n.`); if (status === 'left') exit('Du har lämnat rummet.'); }, [status]);
+
+  const me = room?.you ?? '', g = room?.game, myTurn = !!g?.waiting.includes(me);
+  useEffect(() => { if (myTurn) navigator.vibrate?.(60); }, [myTurn, g?.key]);
+  // Håll skärmen tänd under spelet.
+  useEffect(() => {
+    if (!g) return; let lock: any;
+    const get = async () => { try { lock = await (navigator as any).wakeLock?.request('screen'); } catch { /* stöds inte */ } };
+    get(); const f = () => document.visibilityState === 'visible' && get(); document.addEventListener('visibilitychange', f);
+    return () => { document.removeEventListener('visibilitychange', f); lock?.release?.(); };
+  }, [!!g]);
+
+  if (!room || !me) return <main class="wait"><h1 class="logo">Soffligan</h1><Say>Ansluter till {code}</Say><button class="link" onClick={() => exit('')}>Avbryt</button></main>;
+  const mine = P(room, me), host = room.host === me;
+  return (
+    <>
+      <header class="bar"><Dot p={mine} size={30} /><b>{mine.name}</b>{room.drink.on && <span class="sips">{mine.dry ? 'Alkoholfritt' : plural(mine.sips, 'klunk', 'klunkar')}</span>}<button class="menu" onClick={() => setMenu(true)}>Meny</button></header>
+      {status !== 'open' && <div class="offline">Tappade kontakten, ansluter igen</div>}
+      {!room.hostOnline && !host && <div class="offline">Värden är borta. <button onClick={() => send({ t: 'host' })}>Bli värd</button></div>}
+      <main class={cx('game', g && 'g-' + g.id)}>{g ? <Playing room={room} me={me} send={send} host={host} myTurn={myTurn} /> : <Lobby room={room} send={send} host={host} />}</main>
+      {menu && <Menu room={room} me={me} host={host} send={send} close={() => setMenu(false)} />}
+      <Drinks room={room} me={me} send={send} />
+      {toast && <div class="toast" role="alert">{toast}</div>}
+    </>
+  );
+}
+
+function Playing({ room, me, send, host, myTurn }: { room: View; me: string; send: (m: any) => void; host: boolean; myTurn: boolean }) {
+  const g = room.game!, { Phone } = UI[g.id], v = g.v;
+  if (v.over) return (
+    <>
+      <h2 class="title">{v.over.winners.map((p: string) => P(room, p).name).join(' och ')} vinner{v.over.winners.includes(me) && ', det är du!'}</h2>
+      <Scores room={room} rows={v.over.rows.map((r: any) => ({ pid: r.pid, txt: r.score, hot: v.over.winners.includes(r.pid) }))} />
+      {host ? <Actions><div class="row3"><Btn onClick={() => send({ t: 'end' })}>Välj nytt spel</Btn><Btn kind="main" onClick={() => send({ t: 'start' })}>Spela igen</Btn></div></Actions> : <Say>{P(room, room.host!).name} väljer nästa spel</Say>}
+    </>
+  );
+  if (!(v.all ?? v.pids).includes(me)) return <><h2 class="title">{byId[g.id].name}</h2><Say big>Du tittar på den här gången. Följ spelet på TV:n så är du med nästa runda.</Say></>;
+  const mates = v.teams?.find((t: string[]) => t.includes(me)), now = g.waiting.filter((p) => mates?.includes(p));
+  const note = mates && <div class="mates"><b>Lag {P(room, mates[0]).name}</b><span>{myTurn ? 'Du spelar för laget nu' : now.length === 1 ? `${P(room, now[0]).name} spelar för laget, hjälp till` : `Med ${mates.filter((p: string) => p !== me).map((p: string) => P(room, p).name).join(', ') || 'bara dig'}`}</span></div>;
+  if (mates && v.phase === 'place' && !myTurn && !v.ready[v.side]) return <>{note}<Say big>{P(room, now[0]).name} gömmer lagets skepp</Say></>;
+  return <>{note}<Phone key={g.key} v={v} room={sides(room)} me={v.side ?? me} myTurn={myTurn} send={(a) => send({ t: 'g', a })} /></>;
+}
+
+const DrinkSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => (
+  <div class={cx('drinkbox', room.drink.on && 'on')}>
+    <button class="switch" role="switch" aria-checked={room.drink.on} onClick={() => send({ t: 'drink', on: !room.drink.on })}><b>Dricklek</b><i /></button>
+    {room.drink.on && <div class="seg">{(Object.keys(LEVELS) as (keyof typeof LEVELS)[]).map((k) => <button key={k} class={cx(room.drink.level === k && 'on')} onClick={() => send({ t: 'drink', level: k })}>{LEVELS[k].name}<small>{LEVELS[k].hint}</small></button>)}</div>}
+  </div>
+);
+
+const SoundBox = ({ room, send }: { room: View; send: (m: any) => void }) => {
+  const s = room.sound;
+  return (
+    <details class="soundbox"><summary>Ljud på TV:n<em>{[s.fx && 'Spelljud', s.music !== 'off' && MUSIC.find((m) => m[0] === s.music)![1]].filter(Boolean).join(', ') || 'Av'}</em></summary>
+      <button class={cx('switch', s.fx && 'yes')} role="switch" aria-checked={s.fx} onClick={() => send({ t: 'sound', fx: !s.fx })}><b>Spelljud</b><i /></button>
+      <div class="opt"><span>Musik</span><div class="nums three">{MUSIC.map(([k, n]) => <button key={k} class={cx('chipb', s.music === k && 'on')} onClick={() => send({ t: 'sound', music: k })}>{n}</button>)}</div></div>
+      <div class="opt"><span>Volym</span><div class="seg">{['Låg', 'Mellan', 'Hög'].map((n, i) => <button key={n} class={cx(s.vol === i + 1 && 'on')} onClick={() => send({ t: 'sound', vol: i + 1 })}>{n}</button>)}</div></div>
+      <p class="hintp">Hörs inget? Tryck en gång på mittknappen på TV:ns fjärrkontroll.</p>
+    </details>
+  );
+};
+const BotSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => {
+  const n = room.players.filter((p) => p.bot).length;
+  return (
+    <div class={cx('drinkbox', room.bots && 'on')}>
+      <button class="switch" role="switch" aria-checked={room.bots} onClick={() => send({ t: 'bots', on: !room.bots })}><b>Bottar</b><i /></button>
+      {room.game ? (!room.bots && n > 0 ? <p class="hintp">Bottarna spelar klart och försvinner sedan.</p> : room.bots && !n ? <p class="hintp">Bottarna kommer med i nästa spel.</p> : null)
+        : room.bots && <button class="chipb add" onClick={() => send({ t: 'bot' })}>+ Lägg till en bot till</button>}
+    </div>
+  );
+};
+
+function Lobby({ room, send, host }: { room: View; send: (m: any) => void; host: boolean }) {
+  const g = byId[room.sel], here = room.players, me = P(room, room.you!), seats = room.seats, few = seats.length < g.min;
+  return (
+    <>
+      <h2 class="title">{host ? 'Välj spel' : g.name}</h2>
+      {host ? <div class="games">{GAMES.map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`} spelare</small></button>)}</div> : <Say>{P(room, room.host!).name} är värd och startar spelet.</Say>}
+      <Say>{g.blurb}</Say>
+      {host && g.options.map((o) => <div class="opt" key={g.id + o.id}><span>{o.label}</span><div class="seg">{o.choices.map(([k, l]) => <button key={k} class={cx(room.opts[o.id] === k && 'on')} onClick={() => send({ t: 'opt', k: o.id, v: k })}>{l}</button>)}</div></div>)}
+      <div class="opt"><span>{host && here.length > g.min ? 'Med i spelet, tryck för att ändra' : 'I rummet'}</span>
+        <div class="chips">{here.map((p) => <button key={p.id} disabled={!host} class={cx('chipb', seats.includes(p.id) && 'on', !p.on && 'off')} onClick={() => send({ t: 'seat', pid: p.id })}><Dot p={p} size={24} />{p.name}{p.wins > 0 && <em>{p.wins} ★</em>}</button>)}</div></div>
+      {host && <BotSwitch room={room} send={send} />}
+      {host && <SoundBox room={room} send={send} />}
+      {host && <DrinkSwitch room={room} send={send} />}
+      {room.drink.on && <label class="check"><input type="checkbox" checked={me.dry} onChange={(e) => send({ t: 'dry', on: (e.target as HTMLInputElement).checked })} />Jag kör alkoholfritt och får utmaningar i stället</label>}
+      <details><summary>Så spelar ni {g.name}</summary><ul>{[...g.rules, ...(room.drink.on ? g.drinkRules : [])].map((r) => <li key={r}>{r}</li>)}</ul></details>
+      {host && <Actions><Btn kind="main" disabled={few} onClick={() => send({ t: 'start' })}>{few ? `Kräver minst ${g.min} spelare` : `Starta ${g.name}`}</Btn></Actions>}
+    </>
+  );
+}
+
+function Menu({ room, me, host, send, close }: { room: View; me: string; host: boolean; send: (m: any) => void; close: () => void }) {
+  const g = room.game && byId[room.game.id], mine = P(room, me), [name, setName] = useState(mine.name);
+  return (
+    <div class="sheet" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div class="inner">
+        <div class="sheethead"><h2>Rum {room.code}</h2><button class="menu" onClick={close}>Stäng</button></div>
+        {host && <DrinkSwitch room={room} send={send} />}
+        {host && <BotSwitch room={room} send={send} />}
+      {host && <SoundBox room={room} send={send} />}
+        {room.drink.on && <label class="check"><input type="checkbox" checked={mine.dry} onChange={(e) => send({ t: 'dry', on: (e.target as HTMLInputElement).checked })} />Jag kör alkoholfritt</label>}
+        {g && <details><summary>Regler för {g.name}</summary><ul>{[...g.rules, ...(room.drink.on ? g.drinkRules : [])].map((r) => <li key={r}>{r}</li>)}</ul></details>}
+        {host && room.players.filter((p) => p.id !== me && !p.gone).map((p) => (
+          <div class="prow" key={p.id}><Dot p={p} /><b>{p.name}</b><small>{p.bot ? 'Bot' : p.on ? (p.auto ? 'Autospelas' : '') : 'Borta'}</small>
+            {!p.bot && room.game && <button onClick={() => send({ t: 'auto', pid: p.id, on: !p.auto })}>{p.auto ? 'Låt spela själv' : 'Autospela'}</button>}
+            {!p.bot && <button onClick={() => send({ t: 'host', pid: p.id })}>Gör till värd</button>}
+            <button onClick={() => send({ t: 'kick', pid: p.id })}>Ta bort</button></div>
+        ))}
+        <form class="opt" onSubmit={(e) => { e.preventDefault(); store.set('name', name.trim()); send({ t: 'me', name }); close(); }}>
+          <span>Ditt namn och din färg</span><div class="row3"><input value={name} maxLength={14} aria-label="Ditt namn" onInput={(e) => setName((e.target as HTMLInputElement).value)} /><button class="btn">Spara</button></div>
+          <Swatches color={mine.color} taken={room.players.filter((p) => p.id !== me).map((p) => p.color)} set={(c) => { store.set('color', c); send({ t: 'me', color: c }); }} />
+        </form>
+        <div class="row3">{host && g && <Btn kind="quiet" onClick={() => { send({ t: 'end' }); close(); }}>Avsluta spelet</Btn>}<Btn kind="quiet" onClick={() => send({ t: 'leave' })}>Lämna rummet</Btn></div>
+      </div>
+    </div>
+  );
+}
+
+function Drinks({ room, me, send }: { room: View; me: string; send: (m: any) => void }) {
+  const seen = useRef<number | null>(null), [q, setQ] = useState<View['feed']>([]);
+  const top = room.feed.length ? room.feed[room.feed.length - 1].id : 0;
+  useEffect(() => {
+    if (seen.current !== null) { const n = room.feed.filter((f) => f.id > seen.current! && f.pid === me); if (n.length) { setQ((x) => [...x, ...n]); navigator.vibrate?.([80, 60, 80]); } }
+    seen.current = Math.max(seen.current ?? 0, top);
+  }, [top]);
+  useEffect(() => { if (!room.drink.on) setQ([]); }, [room.drink.on]);
+  if (q.length) {
+    const sips = q.filter((f) => f.kind === 'drink'), n = sips.reduce((a, f) => a + f.n, 0), dare = q.find((f) => f.kind === 'dare');
+    return <div class="sheet drink"><div class="inner"><h2>{n ? `Drick ${plural(n, 'klunk', 'klunkar')}` : dare!.text}</h2><Say>{[...new Set(q.map((f) => (f.from ? `Från ${P(room, f.from).name}` : f.reason)))].join('. ')}</Say><Btn kind="main" onClick={() => setQ([])}>{n ? 'Skål!' : 'Klart'}</Btn></div></div>;
+  }
+  const g = room.gives[0];
+  if (!g) return null;
+  return <div class="sheet drink"><div class="inner"><h2>Dela ut {plural(g.n, 'klunk', 'klunkar')}</h2><Say>{g.reason}</Say><div class="chips">{room.players.filter((p) => p.id !== me && !p.bot && !p.gone).map((p) => <button class="chipb on" key={p.id} onClick={() => send({ t: 'give', id: g.id, to: p.id })}><Dot p={p} size={24} />{p.name}{p.dry && <em>utmaning</em>}</button>)}</div><button class="link" onClick={() => send({ t: 'skipGive', id: g.id })}>Hoppa över</button></div></div>;
+}
+render(<App />, document.getElementById('app')!);

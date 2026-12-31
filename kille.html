@@ -274,7 +274,7 @@ input::placeholder{color:var(--tx3)}
 <!-- SETUP -->
 <div id="s-setup" class="screen active">
   <div class="setup-topbar" id="setup-topbar">
-    <a href="index.html" class="setup-back">← Alla spel</a>
+    <a href="poang.html" class="setup-back">← Alla spel</a>
   </div>
   <div class="hero"><h1>Kille</h1><p>Kortspel · Poängtavla</p></div>
   <div class="setup-sec">
@@ -305,7 +305,7 @@ input::placeholder{color:var(--tx3)}
 <!-- GAME -->
 <div id="s-game" class="screen">
   <div class="topbar">
-    <a href="index.html" class="topbar-home" title="Hem">&#8592;</a>
+    <a href="poang.html" class="topbar-home" title="Hem">&#8592;</a>
     <span class="topbar-title">Kille</span>
     <span class="lim-pill" id="lim-pill"></span>
     <button class="btn-end-game" onclick="openDlg('d-endconf')">Avsluta</button>
@@ -951,7 +951,7 @@ function showScreen(id){
   /* Always ensure home link is present on setup screen */
   if(id==='s-setup'){
     const tb=document.getElementById('setup-topbar');
-    if(tb && !tb.querySelector('a')) tb.innerHTML='<a href="index.html" class="setup-back">← Alla spel</a>';
+    if(tb && !tb.querySelector('a')) tb.innerHTML='<a href="poang.html" class="setup-back">← Alla spel</a>';
   }
   window.scrollTo(0,0);
 }
@@ -965,8 +965,8 @@ function againSame(){
   document.getElementById('lim-pill').textContent='Max '+limit+' p';
   showScreen('s-game'); renderGame();
 }
-function againNew(){ closeDlg('d-again'); window.location.href='index.html'; }
-function goHome(){ window.location.href='index.html'; }
+function againNew(){ closeDlg('d-again'); window.location.href='poang.html'; }
+function goHome(){ window.location.href='poang.html'; }
 function resetSetup(){
   rowCount=1; selLim=100; customLim=false;
   document.getElementById('pfields').innerHTML=`<div class="p-row" id="prow-0">
