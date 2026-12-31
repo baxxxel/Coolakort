@@ -48,7 +48,7 @@ function deal(s: S, ctx: any) {
   s.deck = shuffle(deck52(), ctx.rng); s.board = []; s.folded = []; s.bets = {}; s.put = {}; s.acted = []; s.locked = []; s.did = {}; s.show = {}; s.won = {}; s.last = undefined;
   s.hole = fromPids(s.live, () => [s.deck.pop()!, s.deck.pop()!]);
   const sb = s.live.length === 2 ? b : after(s.live, b), bb = after(s.live, sb);
-  pay(s, sb, s.sb); pay(s, bb, s.bb); s.did[sb] = 'Lilla mörken'; s.did[bb] = 'Stora mörken';
+  pay(s, sb, s.sb); pay(s, bb, s.bb); s.did[sb] = 'Small blind'; s.did[bb] = 'Big blind';
   s.cur = s.bb; s.minRaise = s.bb; s.phase = 'play'; s.wake = undefined; s.turn = bb;
   advance(s, bb, ctx);
 }
@@ -95,14 +95,16 @@ function finish(s: S, ctx: any) {
 export const poker: Game<S> = {
   id: 'poker', name: 'Poker', min: 2, max: 10,
   blurb: 'Texas hold’em med dina kort på mobilen och bordet på TV:n.',
-  rules: ['Texas hold’em utan gräns. Alla börjar med 1 000 marker.', 'Mörkarna börjar på 10 och 20 och dubblas efter hand.', 'Sist kvar vinner, eller den som har mest när händerna är slut.'],
+  rules: ['Texas hold’em utan gräns. Ni väljer hur många marker alla börjar med.', 'Small blind börjar på 10 och big blind på 20. De dubblas efter hand och flyttas ett steg per hand, liksom dealern.', 'Sist kvar vinner, eller den som har mest när händerna är slut.'],
   drinkRules: ['Förlorad visning: 1 klunk', 'Slut på marker: 2 klunkar', 'Stor pott: dela ut 1 klunk'],
   options: [
+    { id: 'cash', label: 'Startpengar', choices: [[500, '500'], [1000, '1 000'], [2000, '2 000'], [5000, '5 000'], [10000, '10 000']], def: 1000 },
     { id: 'hands', label: 'Längd', choices: [[10, '10 händer'], [20, '20 händer'], [999, 'Tills en är kvar']], def: 20 },
-    { id: 'every', label: 'Dubbla mörkarna', choices: [[5, 'Var 5:e hand'], [8, 'Var 8:e hand'], [999, 'Aldrig']], def: 8 },
+    { id: 'every', label: 'Dubbla blinds', choices: [[5, 'Var 5:e hand'], [8, 'Var 8:e hand'], [999, 'Aldrig']], def: 8 },
   ],
+  live: { hands: (s, v) => { s.maxHands = v; } },
   init(pids, o, ctx) {
-    const s = { pids, stacks: fromPids(pids, () => 1000), button: pids[Math.floor(ctx.rng() * pids.length)], hand: 0, maxHands: +o.hands, every: +o.every, busted: [] } as unknown as S;
+    const s = { pids, stacks: fromPids(pids, () => +o.cash), button: pids[Math.floor(ctx.rng() * pids.length)], hand: 0, maxHands: +o.hands, every: +o.every, busted: [] } as unknown as S;
     deal(s, ctx);
     return s;
   },
@@ -160,12 +162,16 @@ export const poker: Game<S> = {
     }
   },
   bot(s, pid, ctx) {
+    const lv = ctx.lv ?? 2;
+    if (lv === 3) return sharp(s, pid, ctx.rng);
     const [a, b] = s.hole[pid], e = evaluate([...s.hole[pid], ...s.board]);
     const be = s.board.length ? evaluate(s.board)[0] : 0;
     let str = s.board.length ? (e[0] - be) * 0.35 + (e[0] >= 1 && e[0] > be ? 0.2 : 0) + e[1] / 60
       : (rank(a) + rank(b)) / 34 + (rank(a) === rank(b) ? 0.4 : 0) + (suit(a) === suit(b) ? 0.06 : 0) - 0.15;
-    str += (ctx.rng() - 0.5) * 0.25;
+    str += (ctx.rng() - 0.5) * (lv === 1 ? 0.6 : 0.25);
     const call = Math.min(s.cur - (s.bets[pid] ?? 0), s.stacks[pid]), max = (s.bets[pid] ?? 0) + s.stacks[pid], odds = call / (pot(s) + call || 1);
+    // Lätt: synar nästan allt och höjer sällan.
+    if (lv === 1 && ctx.rng() < 0.9) return { t: !call || str > 0.05 + odds * 0.3 ? 'call' : 'fold' };
     if (str > 0.75 && !s.locked.includes(pid) && max > s.cur && ctx.rng() < 0.5) {
       const min = Math.min(s.cur + s.minRaise, max);
       return { t: 'raise', to: Math.min(max, Math.max(min, s.cur + Math.round(pot(s) * 0.6))) };
@@ -173,3 +179,21 @@ export const poker: Game<S> = {
     return call === 0 || str > 0.25 + odds * 0.7 ? { t: 'call' } : { t: 'fold' };
   },
 };
+/** Räknar ut vinstchansen mot slumpade händer och jämför med vad det kostar att syna. */
+function sharp(s: S, pid: string, rng: () => number) {
+  const foes = inHand(s).length - 1, known = [...s.hole[pid], ...s.board], rest = deck52().filter((c) => !known.includes(c));
+  const mine = s.bets[pid] ?? 0, call = Math.min(s.cur - mine, s.stacks[pid]), max = mine + s.stacks[pid], P = pot(s), N = Math.round(300 / (foes + 1)) + 30;
+  let win = 0;
+  for (let t = 0; t < N; t++) {
+    const d: Card[] = [], left = [...rest]; for (let i = foes * 2 + 5 - s.board.length; i; i--) d.push(left.splice(Math.floor(rng() * left.length), 1)[0]);
+    const board = [...s.board, ...d.splice(foes * 2)], me = evaluate([...s.hole[pid], ...board]); let tie = 1, lost = false;
+    for (let f = 0; f < foes && !lost; f++) { const c = cmp(evaluate([d[f * 2], d[f * 2 + 1], ...board]), me); if (c > 0) lost = true; else if (c === 0) tie++; }
+    if (!lost) win += 1 / tie;
+  }
+  // Den som satsar har oftast något, så stora satsningar kräver mer.
+  const eq = win / N, odds = call / (P + call || 1), fear = call > s.bb ? Math.min(0.13, (call / (P || 1)) * 0.12) : 0, fair = 1 / (foes + 1);
+  const can = !s.locked.includes(pid) && max > s.cur, min = Math.min(s.cur + s.minRaise, max);
+  const strong = eq - fear > Math.max(0.55 - 0.03 * foes, fair * 1.45), bluff = !call && foes <= 2 && s.board.length >= 3 && rng() < 0.12;
+  if (can && ((strong && rng() < 0.8) || bluff)) return { t: 'raise', to: Math.min(max, Math.max(min, s.cur + Math.round(P * (eq > 0.75 ? 0.8 : 0.55)))) };
+  return call === 0 || eq - fear > odds + 0.02 ? { t: 'call' } : { t: 'fold' };
+}

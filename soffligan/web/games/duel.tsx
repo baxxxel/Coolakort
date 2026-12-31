@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { FACES, QUESTIONS } from '../../src/faces';
+import { deckOf } from '../../src/decks';
 import { FLEET, clash, randomFleet, shipCells } from '../../src/games/skepp';
-import { Actions, BoardProps, Btn, Dial, Dot, Next, P, Person, PhoneProps, Say, Scores, Sea, Turn, cx } from '../ui';
+import { Actions, BoardProps, Btn, Dial, Dot, Next, P, Mark, Person, PhoneProps, Say, Scores, Sea, Turn, cx } from '../ui';
 
 // ---------- Fyra i rad ----------
 function Grid({ v, room, onCol }: { v: any; room: any; onCol?: (c: number) => void }) {
@@ -75,6 +75,7 @@ export function SkeppBoard({ v, room }: BoardProps) {
 
 // ---------- Vem där? ----------
 export function VemPhone({ v, room, me, send, myTurn }: PhoneProps) {
+  const deck = deckOf(v.deck), FACES = deck.people, QUESTIONS = deck.questions;
   const [mode, setMode] = useState<'flip' | 'ask' | 'guess'>('flip'), [g, setG] = useState<number | null>(null);
   useEffect(() => { setMode('flip'); setG(null); }, [v.turn, v.phase]);
   const foe = v.pids.find((p: string) => p !== me), down: number[] = v.down[me] ?? [];
@@ -84,11 +85,11 @@ export function VemPhone({ v, room, me, send, myTurn }: PhoneProps) {
   if (v.phase === 'roundEnd') return <><Say big>{v.last}</Say><Next send={send} label="Nästa omgång" /></>;
   return (
     <>
-      <div class="secret"><Person i={v.secret[me]} /><div><small>Din hemliga person</small><Say>{v.phase === 'answer' && myTurn ? `${P(room, foe).name} frågar dig högt. Vad är svaret?` : myTurn ? 'Din tur: fråga eller gissa' : v.phase === 'answer' ? `Väntar på svar från ${P(room, foe).name}` : `${P(room, foe).name} funderar`}</Say></div></div>
+      <div class="secret"><Person deck={deck} i={v.secret[me]} /><div><small>Din hemliga person</small><Say>{v.phase === 'answer' && myTurn ? `${P(room, foe).name} frågar dig högt. Vad är svaret?` : myTurn ? 'Din tur: fråga eller gissa' : v.phase === 'answer' ? `Väntar på svar från ${P(room, foe).name}` : `${P(room, foe).name} funderar`}</Say></div></div>
       {last && <div class="qa"><span>{last.text}</span><b>{last.yes ? 'Ja' : 'Nej'}</b></div>}
       {mode === 'ask' ? (
-        <div class="qs">{QUESTIONS.map((q) => <button key={q.id} disabled={asked.includes(q.id)} onClick={() => { send({ t: 'ask', q: q.id }); setMode('flip'); }}>{q.text}</button>)}{!P(room, foe).auto && <button class="own" onClick={() => { send({ t: 'ask', q: null }); setMode('flip'); }}>Jag frågar något eget högt</button>}</div>
-      ) : <div class="people">{FACES.map((_, i) => <Person key={i} i={i} down={down.includes(i)} on={g === i} onClick={() => (mode === 'guess' ? setG(i) : send({ t: 'flip', ids: [i] }))} />)}</div>}
+        <div class="qs">{QUESTIONS.map((q) => <button key={q.id} disabled={asked.includes(q.id)} onClick={() => { send({ t: 'ask', q: q.id }); setMode('flip'); }}>{q.icon && <Mark id={q.icon} />}{q.text}</button>)}{!P(room, foe).auto && <button class="own" onClick={() => { send({ t: 'ask', q: null }); setMode('flip'); }}>Jag frågar något eget högt</button>}</div>
+      ) : <div class={cx("people", deck.id !== "klassiska" && "long")}>{FACES.map((_, i) => <Person key={i} deck={deck} i={i} down={down.includes(i)} on={g === i} onClick={() => (mode === 'guess' ? setG(i) : send({ t: 'flip', ids: [i] }))} />)}</div>}
       {v.phase === 'answer' && myTurn ? <Actions><div class="row3"><Btn onClick={() => send({ t: 'answer', yes: false })}>Nej</Btn><Btn kind="main" onClick={() => send({ t: 'answer', yes: true })}>Ja</Btn></div></Actions> : (
         <Actions>
           {mode === 'flip' && auto.length > 0 && <Btn kind="done" onClick={() => send({ t: 'flip', ids: auto, down: true })}>Fäll {auto.length} som inte stämmer</Btn>}
@@ -100,11 +101,11 @@ export function VemPhone({ v, room, me, send, myTurn }: PhoneProps) {
   );
 }
 export function VemBoard({ v, room }: BoardProps) {
-  const show = v.phase === 'roundEnd' || v.phase === 'over';
+  const show = v.phase === 'roundEnd' || v.phase === 'over', deck = deckOf(v.deck), FACES = deck.people;
   return (
     <div class="vemb">
-      <div class="people">{FACES.map((_, i) => <Person key={i} i={i} />)}</div>
-      <div class="log">
+      <div class={cx("people", deck.id !== "klassiska" && "long")}>{FACES.map((_, i) => <Person key={i} deck={deck} i={i} />)}</div>
+      <div class="log">{v.deck !== "klassiska" && <h3>{deck.name}</h3>}
         {v.pids.map((p: string) => <div class={cx('vsrow', room.game!.waiting.includes(p) && 'active')} key={p}><Dot p={P(room, p)} size={36} /><b>{P(room, p).name}<Mates v={v} room={room} pid={p} /></b><span>{show ? FACES[v.secret[p]].name : `${v.left[p]} kvar`}</span></div>)}
         <div class="lines">{v.log.slice(-6).map((l: any, i: number) => <p key={v.log.length + i}><Dot p={P(room, l.pid)} size={22} /><span>{l.text}</span><b>{l.yes === null ? '…' : l.yes ? 'Ja' : 'Nej'}</b></p>)}{!v.log.length && <Say>Frågorna och svaren hamnar här.</Say>}</div>
       </div>
@@ -118,7 +119,7 @@ export function VagPhone({ v, room, me, send }: PhoneProps) {
   useEffect(() => { setClue(''); setVal(50); clearTimeout(pend.current); }, [v.ti, v.card]);
   const [l, r] = v.spectrum, name = (p: string) => P(room, p).name;
   const push = (x: number) => { setVal(x); clearTimeout(pend.current); const go = () => { t.current = Date.now(); send({ t: 'dial', v: x }); }; if (Date.now() - t.current > 120) go(); else pend.current = setTimeout(go, 130); };
-  if (v.phase === 'reveal') return <><Dial left={l} right={r} bands={v.bands} target={v.target} needles={v.teams ? [{ v: v.teamDial, color: '#FBEFD5' }] : Object.entries(v.dials).map(([p, x]) => ({ v: x as number, color: P(room, p).color, name: name(p) }))} /><Say big>{v.teams ? v.last : `Du får ${v.gained[me] ?? 0} poäng`}</Say><Next send={send} label="Nästa runda" /></>;
+  if (v.phase === 'reveal') return <><Dial left={l} right={r} bands={v.bands} target={v.target} needles={v.teams ? [{ v: v.teamDial, color: '#F7EBD0' }] : Object.entries(v.dials).map(([p, x]) => ({ v: x as number, color: P(room, p).color, name: name(p) }))} /><Say big>{v.teams ? v.last : `Du får ${v.gained[me] ?? 0} poäng`}</Say><Next send={send} label="Nästa runda" /></>;
   if (v.phase === 'clue') return me === v.psychic ? (
     <>
       <Say>Du ger ledtråden. Bara du ser målet.</Say>

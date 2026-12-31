@@ -42,6 +42,7 @@ export const skepp: Game<S> = {
   rules: ['Placera fem skepp. De får inte nudda varandra.', 'Skjut mot motståndarens rutnät. Den som sänker hela flottan först vinner.'],
   drinkRules: ['Ditt skepp träffas: 1 klunk', 'Ditt skepp sänks: 2 klunkar', 'Förlust: 2 klunkar till'],
   options: [{ id: 'again', label: 'Vid träff', choices: [['yes', 'Skjut igen'], ['no', 'Turen går över']], def: 'yes' }],
+  live: { again: (s, v) => { s.again = v !== 'no'; } },
   init: (pids, o, ctx) => ({
     pids, phase: 'place', ships: fromPids(pids, () => null), shots: fromPids(pids, () => []), turn: pick(pids, ctx.rng), again: o.again !== 'no',
   }),
@@ -91,6 +92,7 @@ export const skepp: Game<S> = {
   },
   bot(s, pid, ctx) {
     if (s.phase === 'place') return { t: 'place', fleet: randomFleet(ctx.rng) };
+    const lv = ctx.lv ?? 2;
     const foe = after(s.pids, pid), shots = s.shots[foe], all = s.ships[foe]!.flat(), sk = sunk(s, foe);
     const sunkCells = s.ships[foe]!.filter((_, i) => sk[i]).flat();
     const open = [...Array(100).keys()].filter((c) => !shots.includes(c) && !sunkCells.some((x) => near(x, c)));
@@ -101,6 +103,17 @@ export const skepp: Game<S> = {
       const vert = live[0] % 10 === live[1] % 10;
       const line = t.filter((c) => (vert ? c % 10 === live[0] % 10 : ((c / 10) | 0) === ((live[0] / 10) | 0)));
       if (line.length) t = line;
+    }
+    if (lv === 1 && ctx.rng() < 0.5) return { t: 'shoot', cell: pick([...Array(100).keys()].filter((c) => !shots.includes(c)), ctx.rng) };
+    if (lv === 3) {
+      // Räknar i hur många lägen de skepp som är kvar täcker varje ruta.
+      const heat = Array(100).fill(0), free = (c: number) => open.includes(c) || live.includes(c);
+      FLEET.forEach((len, i) => { if (!sk[i]) for (let c = 0; c < 100; c++) for (const v of [false, true]) {
+        const sh = shipCells(c, len, v); if (!sh || !sh.every(free)) continue;
+        const hits = sh.filter((x) => live.includes(x)).length; if (live.length && !hits) continue;
+        for (const x of sh) if (open.includes(x)) heat[x] += 20 ** hits;
+      } });
+      const top = Math.max(...heat); if (top) return { t: 'shoot', cell: pick([...heat.keys()].filter((c) => heat[c] === top), ctx.rng) };
     }
     const par = open.filter((c) => ((c % 10) + ((c / 10) | 0)) % 2 === 0);
     return { t: 'shoot', cell: pick(t.length ? t : par.length ? par : open, ctx.rng) };

@@ -29,6 +29,7 @@ export function lag(g: Game): Game<S> {
     ...g, max: 16, options: [...g.options, MODE],
     maxFor: (o) => (o.many === 'duell' ? 2 : 16),
     rules: [...g.rules, 'Är ni fler än två delas ni in i två lag och turas om. Lagkamraterna får gärna viska.'],
+    live: g.live && Object.fromEntries(Object.entries(g.live).map(([k, f]) => [k, (s: S, v: any) => f(s.in, v)])),
     init(pids, o, ctx) {
       const order = pids.length > 2 ? shuffle([...pids], ctx.rng) : pids;
       const s: S = { pids, teams: [order.filter((_, i) => i % 2 === 0), order.filter((_, i) => i % 2 === 1)], ix: [0, 0], in: null as any };

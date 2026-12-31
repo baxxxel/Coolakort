@@ -50,6 +50,7 @@ export const vaglangd: Game<S> = {
     { id: 'mode', label: 'Spelsätt', choices: [['solo', 'Alla mot alla'], ['lag', 'Två lag (minst 4)']], def: 'solo' },
     { id: 'laps', label: 'Alla mot alla: varv', choices: [[1, '1'], [2, '2'], [3, '3']], def: 2 },
   ],
+  live: { laps: (s, v) => { if (!s.teams) s.total = s.pids.length * v; } },
   init(pids, o, ctx) {
     const order = shuffle([...pids], ctx.rng);
     const team = o.mode === 'lag' && pids.length >= 4;
@@ -117,11 +118,12 @@ export const vaglangd: Game<S> = {
   },
   shared: (s) => !!s.teams && (s.phase === 'guess' || s.phase === 'counter'),
   bot(s, pid, ctx) {
+    const lv = ctx.lv ?? 2, miss = [80, 44, 20][lv - 1];
     if (s.phase === 'clue') return { t: 'clue', text: `Ungefär ${Math.round(s.target / 10) * 10} av 100` };
-    if (s.phase === 'counter') return { t: 'counter', side: ctx.rng() < 0.5 ? 'L' : 'R' };
+    if (s.phase === 'counter') return { t: 'counter', side: (ctx.rng() < (lv === 3 ? 0.8 : 0.5)) === (s.target < s.teamDial) ? 'L' : 'R' };
     // Boten kan inte tolka ledtrådar, så den chansar i närheten.
-    if (s.teams) return ctx.rng() < 0.5 && s.teamDial === 50 ? { t: 'dial', v: clamp(s.target + (ctx.rng() - 0.5) * 44) } : { t: 'lock' };
-    return pid in s.dials ? { t: 'lock' } : { t: 'dial', v: clamp(s.target + (ctx.rng() - 0.5) * 44) };
+    if (s.teams) return ctx.rng() < 0.5 && s.teamDial === 50 ? { t: 'dial', v: clamp(s.target + (ctx.rng() - 0.5) * miss) } : { t: 'lock' };
+    return pid in s.dials ? { t: 'lock' } : { t: 'dial', v: clamp(s.target + (ctx.rng() - 0.5) * miss) };
   },
 };
 const clamp = (v: number) => Math.max(0, Math.min(100, v));

@@ -42,6 +42,7 @@ export const femhundra: Game<S> = {
   ],
   drinkRules: ['Minuspoäng i rundan: 2 klunkar', 'Går ut först: dela ut 2 klunkar'],
   options: [{ id: 'goal', label: 'Först till', choices: [[150, '150'], [300, '300'], [500, '500']], def: 500 }],
+  live: { goal: (s, v) => { s.goal = v; } },
   init(pids, o, ctx) {
     const s = { pids, scores: fromPids(pids, () => 0), starter: pick(pids, ctx.rng), round: 1, goal: +o.goal } as unknown as S;
     deal(s, ctx.rng);
@@ -89,13 +90,31 @@ export const femhundra: Game<S> = {
   },
   tick(s, ctx) { s.round++; s.starter = after(s.pids, s.starter); deal(s, ctx.rng); },
   bot(s, pid, ctx) {
-    const h = s.hands[pid];
+    const h = s.hands[pid], lv = ctx.lv ?? 2;
+    if (lv === 1 && s.phase === 'draw') return { t: 'draw' };
+    if (lv === 3 && s.phase === 'draw') {
+      // Väger det som går att lägga ut mot det som blir kvar på handen.
+      const val = (cards: Card[], first?: Card) => {
+        let left = [...cards], got = 0;
+        for (;;) {
+          const m = allMelds(left).filter((x) => !first || x.includes(first)).map((x) => ({ x, v: x.reduce((a, c) => a + worth(c), 0) })).sort((a, b) => b.v - a.v)[0];
+          if (m) { got += m.v; left = left.filter((c) => !m.x.includes(c)); first = undefined; continue; }
+          const c = (first ? [first] : left).find((c) => s.melds.some((k) => layoff(k, c)));
+          if (!c) break;
+          got += worth(c); left = left.filter((k) => k !== c); first = undefined;
+        }
+        return got - left.reduce((a, c) => a + worth(c), 0) * 0.3;
+      };
+      const base = val(h) + 3, o = s.pile.map((_, i) => i).filter((i) => canTake(s, pid, i)).map((i) => ({ i, v: val([...h, ...s.pile.slice(i)], i < s.pile.length - 1 ? s.pile[i] : undefined) })).sort((a, b) => b.v - a.v)[0];
+      return o && o.v > base ? { t: 'take', i: o.i } : { t: 'draw' };
+    }
     if (s.phase === 'draw') {
       const top = s.pile.length - 1, good = s.pile.map((_, i) => i).filter((i) => top - i < 4 && usable([...h, ...s.pile.slice(i)], s.melds, s.pile[i]));
       return good.length && ctx.rng() < 0.85 ? { t: 'take', i: good[good.length - 1] } : { t: 'draw' };
     }
     const ms = allMelds(h).filter((m) => !s.need || m.includes(s.need)).sort((a, b) => b.reduce((x, c) => x + worth(c), 0) - a.reduce((x, c) => x + worth(c), 0));
-    if (ms.length) return { t: 'lay', cards: ms[0] };
+    if (ms.length && (lv > 1 || s.need || ctx.rng() < 0.6)) return { t: 'lay', cards: ms[0] };
+    if (lv === 1 && !s.need) return { t: 'discard', c: pick(h, ctx.rng) };
     for (const c of s.need ? [s.need] : h) { const m = s.melds.findIndex((x) => layoff(x, c)); if (m >= 0) return { t: 'hit', c, m }; }
     const lonely = (c: Card) => h.filter((x) => x !== c && (rank(x) === rank(c) || (x[0] === c[0] && Math.abs(rank(x) - rank(c)) <= 2))).length;
     return { t: 'discard', c: [...h].sort((a, b) => lonely(a) - lonely(b) || worth(b) - worth(a))[0] };

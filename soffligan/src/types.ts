@@ -8,7 +8,12 @@ export interface Ctx {
   drink(pid: string, n: number, reason: string): void;
   /** Spelaren får dela ut klunkar. */
   give(pid: string, n: number, reason: string): void;
+  /** Botens nivå: 1 lätt, 2 vanlig, 3 svår. */
+  lv?: Lv;
+  /** Spelar en människa själv just nu? Bottar, autospelade och frånvarande räknas inte. */
+  human?(pid: string): boolean;
 }
+export type Lv = 1 | 2 | 3;
 
 export interface Opt {
   id: string;
@@ -42,6 +47,8 @@ export interface Game<S extends Base = any> {
   options: Opt[];
   /** Maxantal när det beror på inställningarna. */
   maxFor?(opts: Record<string, any>): number;
+  /** Regler som går att ändra mitt i spelet, och hur. */
+  live?: Record<string, (s: S, v: any) => void>;
   init(pids: string[], opts: Record<string, any>, ctx: Ctx): S;
   view(s: S, pid: string | null): any;
   act(s: S, pid: string, a: any, ctx: Ctx): void;
