@@ -103,6 +103,11 @@ export function soundFor(id: string, a: any, b: any): string | null {
     case 'poker': return changed('put') && b.pot > a.pot ? 'chip' : changed('board', 'hand') ? 'card' : null;
     case 'blackjack': return changed('bets') && Object.keys(b.bets).length ? 'chip' : changed('hands', 'dealer') ? 'card' : null;
     case 'sjon': return changed('quads') ? 'good' : b.ask && changed('ask', 'counts') ? (b.ask.got ? 'card' : 'splash') : null;
+    case 'rapp': case 'bedrag': case 'spyfall': case 'flock': return b.phase !== a.phase ? (b.phase === 'reveal' ? 'good' : 'flip') : changed('done', 'voted') ? 'flip' : null;
+    case 'klotter': return changed('ci', 'ii') ? 'card' : b.phase !== a.phase || changed('step') ? 'good' : changed('done') ? 'flip' : null;
+    case 'buzz': return b.phase !== a.phase ? (b.phase === 'answer' ? 'turn' : b.phase === 'reveal' ? (Object.values<number>(b.gained).some((x) => x > 0) ? 'good' : 'bad') : 'flip') : changed('round') ? 'flip' : changed('locked') ? 'bad' : null;
+    case 'bluff': return b.phase === 'reveal' && a.phase !== 'reveal' ? (b.show.bluff ? 'bad' : 'good') : changed('pile', 'counts') ? 'card' : null;
+    case 'flip': return b.seven && !a.seven ? 'good' : b.lastCard && changed('lastCard') ? (b.lastCard.bust ? 'bad' : 'card') : changed('rows') ? 'flip' : null;
     default: return changed('trick', 'top', 'counts', 'laid', 'build', 'disc', 'pile', 'melds', 'deckLeft') ? 'card' : null;
   }
 }

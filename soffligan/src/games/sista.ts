@@ -39,7 +39,7 @@ function deal(s: S, rng: () => number) {
 const step = (s: S, from: string, n = 1) => after(s.pids, from, s.dir * n);
 
 export const sista: Game<S> = {
-  id: 'sista', name: 'Uno', min: 2, max: 12,
+  id: 'sista', name: 'Uno', min: 2, max: 12, cat: 'kort',
   blurb: 'Matcha färg eller siffra och bli av med alla kort.',
   rules: ['Lägg ett kort med samma färg eller tecken som översta kortet, eller ta ett nytt.', 'Tryck på Uno när du har ett kort kvar. Glömmer du kan någon sätta dit dig, och då tar du upp 2.', 'Vinnaren får poäng för korten de andra har kvar.'],
   drinkRules: ['Ta upp 2: 1 klunk. Ta upp 4: 2 klunkar', 'Blev satt dit: 2 klunkar', 'Vann rundan: dela ut 2. Flest poäng kvar på handen: 2 klunkar'],

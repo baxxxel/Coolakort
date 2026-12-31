@@ -26,7 +26,7 @@ export function layOff(melds: Card[][], rest: Card[]): { melds: Card[][]; rest: 
 const sum = (cs: Card[]) => cs.reduce((a, c) => a + pip(c), 0);
 
 export const gin: Game<S> = {
-  id: 'gin', name: 'Gin rummy', min: 2, max: 2,
+  id: 'gin', name: 'Gin rummy', min: 2, max: 2, cat: 'kort',
   blurb: 'Samla tretal och stegar i smyg och knacka före motståndaren.',
   rules: [
     'Ta ett kort från leken eller slänghögen och släng ett. Samla minst tre lika eller tre i rad i samma färg.',

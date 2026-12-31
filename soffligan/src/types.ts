@@ -12,6 +12,8 @@ export interface Ctx {
   lv?: Lv;
   /** Spelar en människa själv just nu? Bottar, autospelade och frånvarande räknas inte. */
   human?(pid: string): boolean;
+  /** En viss spelares botnivå, för val som inte görs på den egna turen. */
+  level?(pid: string): Lv;
 }
 export type Lv = 1 | 2 | 3;
 
@@ -40,6 +42,10 @@ export interface Game<S extends Base = any> {
   id: string;
   name: string;
   blurb: string;
+  /** Var spelet hör hemma i spellistan. */
+  cat?: 'kort' | 'fest' | 'brade';
+  /** Bara för människor, bottar får inte plats. */
+  people?: boolean;
   rules: string[];
   drinkRules: string[];
   min: number;
@@ -83,6 +89,9 @@ export const ranking = (pids: string[], score: (p: string) => number, unit = 'p'
   const best = score(rows[0]);
   return { winners: rows.filter((p) => score(p) === best), rows: rows.map((pid) => ({ pid, score: `${score(pid)} ${unit}` })) };
 };
+/** Jämför svar utan att bry sig om stora bokstäver, skiljetecken eller en/ett framför. */
+export const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/^(en|ett|den|det) /, '').replace(/\s+/g, ' ').trim();
+export const text = (t: any, max: number) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 export const isInt = (n: any, lo: number, hi: number): n is number => Number.isInteger(n) && n >= lo && n <= hi;
 
 /** Vanlig kortlek: färg S/H/R/K (spader, hjärter, ruter, klöver) + valör 2–14. */

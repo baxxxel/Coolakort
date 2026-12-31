@@ -37,7 +37,7 @@ const validFleet = (f: any): f is Ship[] => {
 const sunk = (s: S, p: string) => (s.ships[p] ?? []).map((sh) => sh.every((c) => s.shots[p].includes(c)));
 
 export const skepp: Game<S> = {
-  id: 'skepp', name: 'Sänka skepp', min: 2, max: 2,
+  id: 'skepp', name: 'Sänka skepp', min: 2, max: 2, cat: 'brade',
   blurb: 'Göm flottan på mobilen och bomba på TV:n.',
   rules: ['Placera fem skepp. De får inte nudda varandra.', 'Skjut mot motståndarens rutnät. Den som sänker hela flottan först vinner.'],
   drinkRules: ['Ditt skepp träffas: 1 klunk', 'Ditt skepp sänks: 2 klunkar', 'Förlust: 2 klunkar till'],

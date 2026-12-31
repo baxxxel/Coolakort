@@ -32,7 +32,7 @@ function end(s: S, ctx: any, out?: string) {
 }
 
 export const femhundra: Game<S> = {
-  id: 'femhundra', name: '500', min: 2, max: 8,
+  id: 'femhundra', name: '500', min: 2, max: 8, cat: 'kort',
   blurb: 'Rummy där alla släng syns. Lägg ut tretal och stegar, först till 500.',
   rules: [
     'Ta ett kort från leken eller slänghögen, lägg ut det du kan och släng ett kort.',

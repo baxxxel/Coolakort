@@ -1,5 +1,8 @@
 // Spelar tusentals partier med bottar och kontrollerar att reglerna håller.
 import { Room, newRoom } from '../src/core';
+import { norm } from '../src/types';
+import { QUIZ } from '../src/quiz';
+import { okPic } from '../src/games/klotter';
 import { DECKS } from '../src/decks';
 import { GAMES } from '../src/games';
 import { cmp, evaluate } from '../src/games/poker';
@@ -8,6 +11,8 @@ import { allMelds, asMeld, bestMelds } from '../src/rummy';
 import { layOff } from '../src/games/gin';
 import { julia } from '../src/games/julia';
 import { plump } from '../src/games/plump';
+import { bluff } from '../src/games/bluff';
+import { flip, worth } from '../src/games/flip';
 import { total } from '../src/games/blackjack';
 
 const rngOf = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -30,6 +35,11 @@ ok(makeGroup('run', [P('r', 3), P('g', 4), P('w', 0), P('b', 6)])?.hi === 6, 'jo
 ok(!makeGroup('run', [P('r', 3), P('g', 3), P('b', 4), P('b', 5)]), 'dubblett i stege');
 ok(makeGroup('run', [P('r', 11), P('g', 12), P('w', 0), P('w', 0)])?.lo === 9, 'joker nedåt vid 12');
 ok(findPhase([P('r', 5), P('g', 5), P('w', 0), P('r', 1), P('b', 2), P('b', 3), P('g', 4)], 1, true), 'tretal och stege');
+// Teckningar
+ok(okPic('0:6:1,2,3,4|3:12:300,299') && !okPic('<svg>') && !okPic('0:6:') && !okPic('0:6:1,2|'), 'bara streck släpps igenom');
+ok(norm('En  Katt!') === norm('katt'), 'svar jämförs snällt');
+for (const q of QUIZ) ok(new Set(q.slice(2)).size === 4, `fyra olika svar: ${q[1]}`);
+ok(new Set(QUIZ.map((q) => q[1])).size === QUIZ.length, 'inga dubbla frågor');
 // Rummy
 const C = (s: string) => s.split(' ');
 ok(asMeld(C('H12 H13 H14'))?.low === false && asMeld(C('H14 H2 H3'))?.low === true && !asMeld(C('H13 H14 H2')), 'ess högt och lågt men inte runt hörnet');
@@ -69,6 +79,25 @@ for (const d of DECKS) {
   plump.act(pl, 'a', { t: 'play', c: 'H5' }, ctx(1)); ok(no(plump, pl, 'b', 'S14') && !no(plump, pl, 'b', 'H2'), 'plump: måste följa färg');
 }
 
+// Bluffstopp och Flip 7
+{
+  const c = (seed: number): any => ({ rng: rngOf(seed), now: 0, name: (p: string) => p, drink() {}, give() {}, human: () => true, level: () => 2 }), B = bluff as any, no = (g: any, s: any, p: string, a: any) => { try { g.act(s, p, a, c(1)); return false; } catch { return true; } };
+  const mk = (a: string[], b: string[]) => Object.assign(B.init(['a', 'b'], { secs: 6 }, c(2)), { turn: 'a', hands: { a, b } });
+  let s = mk(['H5', 'S2'], ['K9', 'S3']); ok(no(B, s, 'a', { t: 'pass' }), 'bluffstopp: första måste lägga'); B.act(s, 'a', { t: 'lay', c: 'H5', s: 'H', r: 5 }, c(1)); ok(no(B, s, 'a', { t: 'stop' }), 'bluffstopp: inte på sig själv');
+  B.act(s, 'b', { t: 'ok' }, c(1)); ok(s.turn === 'b' && no(B, s, 'b', { t: 'lay', c: 'K9', s: 'S', r: 9 }) && no(B, s, 'b', { t: 'lay', c: 'K9', s: 'H', r: 5 }), 'bluffstopp: samma färg och högre');
+  B.act(s, 'b', { t: 'lay', c: 'K9', s: 'H', r: 9 }, c(1)); B.act(s, 'a', { t: 'stop' }, c(1)); ok(s.show.bluff && s.show.loser === 'b', 'bluffstopp: bluff'); B.tick(s, c(1)); ok(s.hands.b.length === 4 && s.turn === 'a' && !s.pile.length, 'bluffstopp: bluffaren tar tre');
+  s = mk(['H5', 'S2'], ['H9', 'S3']); B.act(s, 'a', { t: 'lay', c: 'H5', s: 'H', r: 5 }, c(1)); B.act(s, 'b', { t: 'stop' }, c(1)); B.tick(s, c(1)); ok(s.hands.b.length === 5 && s.turn === 'a', 'bluffstopp: fel anklagelse tar tre');
+  s = mk(['H5'], ['H9', 'S3']); B.act(s, 'a', { t: 'lay', c: 'H5', s: 'H', r: 5 }, c(1)); ok(s.phase === 'doubt', 'sista kortet kan ifrågasättas'); B.act(s, 'b', { t: 'ok' }, c(1)); ok(s.over?.winners[0] === 'a', 'bluffstopp: vinst');
+  s = mk(['H14', 'S2'], ['H9', 'S3']); B.act(s, 'a', { t: 'lay', c: 'S2', s: 'H', r: 14 }, c(1)); B.act(s, 'b', { t: 'ok' }, c(1)); ok(s.turn === 'a' && !s.pile.length, 'bluffstopp: ess stänger');
+  const X = flip as any, N7 = (v: number, id: number) => ({ id, k: 'n', v }), row = (nums: any[], more = {}) => ({ nums, mods: [], chans: false, st: 'in', ...more });
+  const f = (deckTop: any[], a: any, b: any) => Object.assign(X.init(['a', 'b'], { goal: 200 }, c(3)), { phase: 'turn', turn: 'a', todo: [], held: [], deck: [N7(1, 900), ...deckTop.reverse()], rows: { a, b }, wake: undefined });
+  let g = f([N7(5, 901)], row([N7(5, 902), N7(9, 903)]), row([N7(3, 904)])); X.act(g, 'a', { t: 'hit' }, c(1)); X.tick(g, c(1)); ok(g.rows.a.st === 'bust' && worth(g.rows.a) === 0 && g.turn === 'b', 'flip 7: dubblett åker ut');
+  g = f([N7(5, 901)], row([N7(5, 902)], { chans: true }), row([N7(3, 904)])); X.act(g, 'a', { t: 'hit' }, c(1)); X.tick(g, c(1)); ok(g.rows.a.st === 'in' && !g.rows.a.chans, 'flip 7: extra chans räddar');
+  g = f([N7(7, 901)], row([1, 2, 3, 4, 5, 6].map((v) => N7(v, 910 + v))), row([N7(3, 904)])); X.act(g, 'a', { t: 'hit' }, c(1)); X.tick(g, c(1)); ok(g.phase === 'roundEnd' && g.gain.a === 28 + 15 && g.gain.b === 3, 'flip 7: sju olika avslutar');
+  ok(worth(row([N7(10, 1), N7(4, 2)], { mods: [{ id: 3, k: 'b', v: 0 }, { id: 4, k: 'b', v: 6 }] }) as any) === 34, 'flip 7: x2 dubblar bara talen');
+  g = f([{ id: 905, k: 'tre', v: 0 }, N7(8, 906), { id: 907, k: 'frys', v: 0 }, N7(9, 908)], row([N7(5, 902)]), row([N7(3, 904)])); X.act(g, 'a', { t: 'hit' }, c(1)); X.tick(g, c(1)); ok(g.phase === 'target' && g.ask.k === 'tre', 'flip 7: tre på raken delas ut'); X.act(g, 'a', { t: 'pick', p: 'b' }, c(1)); X.tick(g, c(1)); X.tick(g, c(1)); X.tick(g, c(1)); ok(g.phase === 'target' && g.ask.k === 'frys' && g.ask.pid === 'b' && g.rows.b.nums.length === 3, 'flip 7: frys väntar tills de tre är klara');
+}
+
 const N = +(process.argv[2] ?? 60);
 for (const g of GAMES) {
   let steps = 0, played = 0, longest = 0, sips = 0; const counts = new Set<number>();
@@ -87,9 +116,12 @@ for (const g of GAMES) {
     let k = 0;
     for (; !room.r.game!.s.over && k < 60000; k++) {
       const G = room.r.game!, s: any = G.s, wait = g.waiting(s);
+      if (g.id === 'bedrag' && s.phase === 'talk') { room.handle(host, { t: 'g', a: { t: 'tovote' } }, now); continue; }
       if (!wait.length) { ok(s.wake !== undefined, `${g.id}: fastnat i ${s.phase ?? s.in?.phase}`); if (s.wake === undefined) break; now = s.wake; room.run(now); }
       else {
         now += 1000;
+        if (s.wake !== undefined && s.wake <= now) { room.run(now); continue; }
+        if (g.id === 'bluff' && seed % 2) room.r.players.forEach((p, i) => { p.auto = i > 0; });
         const pid = wait[Math.floor(rng() * wait.length)];
         try { room.handle(pid, { t: 'g', a: g.bot(s, pid, { ...room.ctx(now), lv: ([1, 2, 3] as const)[(s.pids.indexOf(pid) + seed) % 3] }) }, now); }
         catch (err) { ok(false, `${g.id} seed ${seed} ${s.phase ?? s.in?.phase}: ${err}`); break; }
@@ -114,6 +146,8 @@ function invariants(room: Room, id: string) {
   if (id === 'sista') { const n = s.draw.length + s.discard.length + s.pids.reduce((a: number, p: string) => a + s.hands[p].length, 0); ok(n === 108, `sista: ${n} kort`); }
   const inHands = () => s.pids.reduce((a: number, p: string) => a + s.hands[p].length, 0);
   if (id === 'julia' && s.phase !== 'roundEnd' && s.phase !== 'over') { const on = Object.values<any>(s.laid).reduce((a, l) => a + (l ? l.hi - l.lo + 1 : 0), 0); ok(inHands() + s.aside.length + (on || s.seen.length) === 52, `julia: kort saknas i runda ${s.ri}`); }
+  if (id === 'bluff') ok(inHands() + s.deck.length + s.out.length + s.pile.length === (s.pids.length > 5 ? 104 : 52), 'bluffstopp: kort saknas');
+  if (id === 'flip') { const all = [...s.deck, ...s.out, ...s.held.map((h: any) => h.c), ...Object.values<any>(s.rows).flatMap((r) => [...r.nums, ...r.mods])]; ok(all.length === (s.pids.length > 8 ? 188 : 94) && new Set(all.map((c: any) => c.id)).size === all.length, `flip 7: ${all.length} kort`); }
   if (id === 'sjon') ok(inHands() + s.lake.length + Object.values<any>(s.quads).flat().length * 4 === 52, 'sjön: kort saknas');
   if (id === 'gin') ok(inHands() + s.deck.length + s.pile.length === 52, 'gin: kort saknas');
   if (id === 'femhundra') ok(inHands() + s.deck.length + s.pile.length + s.melds.flatMap((m: any) => m.cards).length === (s.pids.length > 4 ? 104 : 52), '500: kort saknas');
@@ -132,17 +166,26 @@ function leak(room: Room, id: string) {
   if (['sjon', 'gin', 'femhundra'].includes(id) && ph !== 'roundEnd') { const open = new Set([s.need, ...(s.pile ?? []), ...(s.melds ?? []).flatMap((m: any) => m.cards.map((k: any) => k.c))]); for (const p of s.pids) for (const c of s.hands[p]) ok(open.has(c) || !board.includes(`"${c}"`), id + ': hand syns på TV'); }
   if (id === 'gin' && ph !== 'roundEnd') ok(room.view(null).game!.v.dead === null && !room.view(null).game!.v.melds.length, 'gin: kombinationer syns på TV');
   if (['sista', 'faser', 'sjon', 'gin', 'femhundra', 'trappan'].includes(id)) ok(room.view(null).game!.v.hand === null, id + ': hand syns');
+  const V = room.view(null).game!.v, mine = (p: string) => room.view(p).game!.v;
+  if (id === 'bluff') { const top = s.pile[s.pile.length - 1]; ok(V.hand === null && !Object.values<any>(s.hands).flat().some((c) => board.includes(`"${c}"`)), 'bluffstopp: hand syns på TV'); if (ph === 'doubt') for (const p of s.pids) ok(p === top.pid || mine(p).mine === null, 'bluffstopp: bluffen avslöjas'); }
+  if (id === 'bedrag' && ph !== 'reveal') { ok(V.word === null && V.opts === null && V.votes === null && !board.includes(`"${s.word}"`), 'bedragaren: ordet syns på TV'); for (const p of s.bad) ok(mine(p).word === null && mine(p).imp === true, 'bedragaren: bedragaren ser ordet'); if (ph !== 'guess') for (const p of s.pids) ok(mine(p).bad === null, 'bedragaren: bedragaren avslöjas'); }
+  if (id === 'spyfall' && ph !== 'reveal') { ok(V.place === null && V.spy === null && mine(s.spy).place === null, 'spyfall: platsen syns'); for (const p of s.pids) ok(mine(p).spy === null, 'spyfall: spionen avslöjas'); }
+  if (id === 'rapp') { if (ph === 'write') ok(V.truth === null && !V.opts.length && !Object.values<string>(s.texts).some((t) => board.includes(t)), 'rappakalja: svar syns för tidigt'); if (ph === 'vote') ok(V.truth === null && !board.includes('"by"') && !board.includes('truth":true'), 'rappakalja: rätt svar avslöjas'); }
+  if (id === 'klotter' && ph === 'work') ok(V.task === null && V.items === null && !s.chains.some((c: any) => c[0] && board.includes(c[0].v)), 'klotterviskan: ord syns');
+  if (id === 'flock' && ph === 'write') ok(V.texts === null, 'flocken: svar syns');
+  if (id === 'buzz' && (ph === 'read' || ph === 'answer')) ok(V.right === null && (s.alla || ph === 'answer' || V.opts === null), 'buzzer: svaret syns');
   ok(!JSON.stringify(room.view(s.pids[0])).includes('token-token'), 'token läcker');
 }
 // Servern får aldrig spela åt en människa som inte bett om det
 for (const g of GAMES) {
   let now = 1e12; const room = new Room(newRoom('VANT', now), rngOf(9), () => true);
-  const ids = ['a', 'b'].map((x) => room.join('token-token-token-' + x, x, '', now).id);
+  const ids = ['a', 'b', 'c'].slice(0, Math.max(2, g.min)).map((x) => room.join('token-token-token-' + x, x, '', now).id);
   room.handle(ids[0], { t: 'select', id: g.id }, now); room.handle(ids[0], { t: 'start' }, now);
   ok(room.r.botAt === undefined, `${g.id}: servern vill spela åt en människa`);
-  const before = JSON.stringify(room.r.game!.s);
+  // Spel med klocka får gå vidare av sig själva, men aldrig göra ett val åt någon.
+  const clock = room.r.game!.s.wake !== undefined, before = JSON.stringify(room.r.game!.s);
   for (let i = 0; i < 20; i++) room.run((now += 5000));
-  ok(JSON.stringify(room.r.game!.s) === before, `${g.id}: servern spelade åt en människa`);
+  ok(clock || JSON.stringify(room.r.game!.s) === before, `${g.id}: servern spelade åt en människa`);
   room.handle(ids[0], { t: 'auto', pid: ids[1], on: true }, now); room.handle(ids[0], { t: 'auto', pid: ids[1], on: false }, now);
   ok(room.r.botAt === undefined, `${g.id}: autospel stängs inte av`);
 }
@@ -165,7 +208,7 @@ for (const g of GAMES) {
   act({ t: 'botlv', lv: 3 }); ok(room.r.players.filter((p) => p.bot).every((p) => p.lv === 3) && fails({ t: 'botlv', lv: 9 }), 'nivå på alla');
   const x = room.r.players.find((p) => p.bot)!; act({ t: 'botlv', lv: 1, pid: x.id }); ok(x.lv === 1, 'nivå på en');
   // Regler mitt i spelet
-  { const rr = new Room(newRoom('REGL', now), rngOf(9), () => true), p = rr.join('token-token-token-a', 'A', '', now).id; rr.join('token-token-token-b', 'B', '', now);
+  { const rr = new Room(newRoom('REGL', now), rngOf(9), () => true), p = rr.join('token-token-token-a', 'A', '', now).id; rr.join('token-token-token-b', 'B', '', now); rr.join('token-token-token-c', 'C', '', now);
     for (const g of GAMES) {
       rr.handle(p, { t: 'select', id: g.id }, now); rr.handle(p, { t: 'start' }, now);
       for (const o of g.options) for (const [v] of o.choices) { let done = true; try { rr.handle(p, { t: 'opt', k: o.id, v }, now); } catch { done = false; } ok(done === !!g.live?.[o.id] && (!done || rr.options(g.id)[o.id] === v), `${g.name}: ändra ${o.id} mitt i`); }
