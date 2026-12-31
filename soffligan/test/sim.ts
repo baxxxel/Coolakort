@@ -84,6 +84,18 @@ function leak(room: Room, id: string) {
   if (['sista', 'faser'].includes(id)) ok(room.view(null).game!.v.hand === null, id + ': hand syns');
   ok(!JSON.stringify(room.view(s.pids[0])).includes('token-token'), 'token läcker');
 }
+// Servern får aldrig spela åt en människa som inte bett om det
+for (const g of GAMES) {
+  let now = 1e12; const room = new Room(newRoom('VANT', now), rngOf(9), () => true);
+  const ids = ['a', 'b'].map((x) => room.join('token-token-token-' + x, x, '', now).id);
+  room.handle(ids[0], { t: 'select', id: g.id }, now); room.handle(ids[0], { t: 'start' }, now);
+  ok(room.r.botAt === undefined, `${g.id}: servern vill spela åt en människa`);
+  const before = JSON.stringify(room.r.game!.s);
+  for (let i = 0; i < 20; i++) room.run((now += 5000));
+  ok(JSON.stringify(room.r.game!.s) === before, `${g.id}: servern spelade åt en människa`);
+  room.handle(ids[0], { t: 'auto', pid: ids[1], on: true }, now); room.handle(ids[0], { t: 'auto', pid: ids[1], on: false }, now);
+  ok(room.r.botAt === undefined, `${g.id}: autospel stängs inte av`);
+}
 // Bottar av och på
 {
   let now = 1e12; const room = new Room(newRoom('BOTS', now), rngOf(5), () => true), n = () => room.r.players.filter((p) => p.bot).length;

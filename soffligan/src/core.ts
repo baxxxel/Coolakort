@@ -218,7 +218,7 @@ export class Room {
   }
   private autos() {
     const g = this.r.game; if (!g || g.s.over) return [];
-    const w = byId[g.id].waiting(g.s), a = w.filter((p) => this.player(p)?.auto ?? true);
+    const w = byId[g.id].waiting(g.s), a = w.filter((id) => { const p = this.player(id); return !p || !!p.auto; });
     return byId[g.id].shared?.(g.s) && a.length < w.length ? [] : a;
   }
   private plan(now: number) {
