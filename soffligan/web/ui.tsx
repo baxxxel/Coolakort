@@ -34,7 +34,7 @@ export function Card({ c, on, dim, onClick, size = '' }: { c: string; on?: boole
 }
 const MARK: Record<string, string> = { r: '●', g: '▲', b: '■', y: '◆', w: '' };
 export const Stop = () => <svg viewBox="0 0 24 24" class="stop" aria-label="Stå över"><circle cx="12" cy="12" r="9" /><path d="M6 18L18 6" /></svg>;
-/** Färgkort för Sista kortet och Tio faser. Formen hjälper den som är färgblind. */
+/** Färgkort för Uno och Phase 10. Formen hjälper den som är färgblind. */
 export function Tile({ c, label, sub, on, dim, onClick, size = '' }: { c: string; label: ComponentChildren; sub?: string; on?: boolean; dim?: boolean; onClick?: () => void; size?: string }) {
   const T: any = onClick ? 'button' : 'div';
   return <T class={cx('tile', 'c-' + c, size, on && 'on', dim && 'dim', sub && 'has-sub')} onClick={onClick}><span class="mk">{MARK[c]}</span><b>{label}</b>{sub && <small>{sub}</small>}</T>;

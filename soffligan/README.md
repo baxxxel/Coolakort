@@ -2,7 +2,7 @@
 
 Spelhubb för TV och mobil. TV:n visar brädet på `/tv`, mobilerna går med på `/spela` med en kod på fyra bokstäver.
 
-Spel: Våglängd, Plump, Sista kortet (Uno-regler), Tio faser (Phase 10-regler), Finns i sjön, Trappan (Skip-Bo-regler), 500, Gin rummy, Poker, Blackjack, Fyra i rad, Sänka skepp, Vem är det?
+Spel: Wavelength, Plump, Uno, Phase 10, Finns i sjön, Skip-Bo, 500, Gin rummy, Poker, Blackjack, Fyra i rad, Sänka skepp, Vem där?
 
 ## Var allt ligger
 

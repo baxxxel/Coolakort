@@ -37,7 +37,7 @@ function start(s: S, rng: () => number) {
 const guessers = (s: S) => (s.teams ? s.teams[activeTeam(s)] : s.pids).filter((p) => p !== s.psychic);
 
 export const vaglangd: Game<S> = {
-  id: 'vaglangd', name: 'Våglängd', min: 2, max: 16,
+  id: 'vaglangd', name: 'Wavelength', min: 2, max: 16,
   blurb: 'En ser målet och ger en ledtråd. Resten vrider visaren.',
   rules: [
     'Ledtrådsgivaren ser var målet ligger mellan två motsatser och ger en ledtråd.',
@@ -134,13 +134,13 @@ function reveal(s: S, ctx: any) {
     const right = p < 4 && ((s.target < s.teamDial) === (s.counter === 'L'));
     if (right) s.teamScores[1 - t]++;
     s.last = `Lag ${t + 1} får ${p} p${right ? `, lag ${2 - t} får 1 p` : ''}`;
-    if (!p) s.teams[t].forEach((x) => ctx.drink(x, 1, 'Helt fel våglängd'));
+    if (!p) s.teams[t].forEach((x) => ctx.drink(x, 1, 'Helt fel ute'));
     if (p === 4) ctx.give(s.psychic, 2, 'Mitt i prick');
   } else {
     for (const p of g) {
       const n = points(s.target, s.dials[p]);
       s.gained[p] = n; s.scores[p] += n;
-      if (!n) ctx.drink(p, 1, 'Helt fel våglängd');
+      if (!n) ctx.drink(p, 1, 'Helt fel ute');
       if (n === 4) ctx.give(p, 1, 'Mitt i prick');
     }
     const top = Math.max(...g.map((p) => s.gained[p]));

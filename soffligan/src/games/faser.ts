@@ -114,8 +114,8 @@ function goOut(s: S, pid: string, ctx: any) {
 }
 
 export const faser: Game<S> = {
-  id: 'faser', name: 'Tio faser', min: 2, max: 10,
-  blurb: 'Phase 10-regler: klara faserna i ordning med tal, stegar och färger.',
+  id: 'faser', name: 'Phase 10', min: 2, max: 10,
+  blurb: 'Klara faserna i ordning med tal, stegar och färger.',
   rules: [
     'Ta ett kort från leken eller slänghögen, lägg ut om du kan och släng ett kort.',
     'Alla har en egen fas att klara. När fasen ligger ute får du bygga på allas grupper.',

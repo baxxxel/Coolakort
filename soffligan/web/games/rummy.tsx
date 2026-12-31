@@ -33,7 +33,7 @@ export function SjonBoard({ v, room }: BoardProps) {
   );
 }
 
-// ---------- Trappan ----------
+// ---------- Skip-Bo ----------
 const nc = (n: number) => (!n ? 'w' : n < 5 ? 'b' : n < 9 ? 'g' : 'r');
 const N = ({ c, ...r }: any) => <Tile c={nc(c.n)} label={c.n || '✱'} {...r} />;
 type Src = { from: 'stock' | 'hand' | 'disc'; id?: number; pile?: number; n: number };

@@ -12,7 +12,7 @@ const deal = (s: S, rng: () => number) => {
   s.down = fromPids(s.pids, () => []); s.log = []; s.phase = 'ask'; s.wake = undefined; s.last = undefined;
 };
 export const vem: Game<S> = {
-  id: 'vem', name: 'Vem är det?', min: 2, max: 2,
+  id: 'vem', name: 'Vem där?', min: 2, max: 2,
   blurb: 'Ställ ja- och nejfrågor och ringa in motståndarens person.',
   rules: ['Ni har varsin hemlig person. Ställ en fråga per tur: välj en färdig fråga eller fråga högt.', 'Fäll ner dem som inte stämmer.', 'Gissa när du är säker. Fel gissning kostar turen.'],
   drinkRules: ['Fel gissning: 2 klunkar', 'Förlorad omgång: 2 klunkar'],

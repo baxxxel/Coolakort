@@ -39,9 +39,9 @@ function deal(s: S, rng: () => number) {
 const step = (s: S, from: string, n = 1) => after(s.pids, from, s.dir * n);
 
 export const sista: Game<S> = {
-  id: 'sista', name: 'Sista kortet', min: 2, max: 12,
-  blurb: 'Uno-regler: matcha färg eller siffra och bli av med alla kort.',
-  rules: ['Lägg ett kort med samma färg eller tecken som översta kortet, eller ta ett nytt.', 'Tryck på Sista kortet när du har ett kort kvar. Glömmer du kan någon sätta dit dig, och då tar du upp 2.', 'Vinnaren får poäng för korten de andra har kvar.'],
+  id: 'sista', name: 'Uno', min: 2, max: 12,
+  blurb: 'Matcha färg eller siffra och bli av med alla kort.',
+  rules: ['Lägg ett kort med samma färg eller tecken som översta kortet, eller ta ett nytt.', 'Tryck på Uno när du har ett kort kvar. Glömmer du kan någon sätta dit dig, och då tar du upp 2.', 'Vinnaren får poäng för korten de andra har kvar.'],
   drinkRules: ['Ta upp 2: 1 klunk. Ta upp 4: 2 klunkar', 'Blev satt dit: 2 klunkar', 'Vann rundan: dela ut 2. Flest poäng kvar på handen: 2 klunkar'],
   options: [
     { id: 'rounds', label: 'Rundor', choices: [[1, '1'], [3, '3'], [5, '5']], def: 1 },
@@ -66,14 +66,14 @@ export const sista: Game<S> = {
     if (a.t === 'next') { must(s.phase === 'roundEnd'); return this.tick!(s, ctx); }
     must(s.phase === 'play');
     if (a.t === 'uno') {
-      if (s.vuln === pid) { s.vuln = null; s.last = `${ctx.name(pid)}: Sista kortet!`; }
+      if (s.vuln === pid) { s.vuln = null; s.last = `${ctx.name(pid)}: Uno!`; }
       else { must(s.hands[pid].length === 2 && s.turn === pid, 'Bara när du har ett kort kvar'); s.safe = pid; }
       return;
     }
     if (a.t === 'catch') {
       must(s.vuln && s.vuln !== pid, 'För sent');
       const v = s.vuln; s.vuln = null; take(s, v, 2, ctx.rng);
-      s.last = `${ctx.name(pid)} satte dit ${ctx.name(v)}`; ctx.drink(v, 2, 'Glömde säga sista kortet');
+      s.last = `${ctx.name(pid)} satte dit ${ctx.name(v)}`; ctx.drink(v, 2, 'Glömde säga Uno');
       return;
     }
     must(s.turn === pid, 'Vänta på din tur');
@@ -99,7 +99,7 @@ export const sista: Game<S> = {
     s.hands[pid] = s.hands[pid].filter((x) => x !== c); s.discard.push(c); s.drawn = null; s.last = undefined;
     s.color = c.c === 'w' ? a.color : c.c;
     if (s.hands[pid].length === 1) {
-      if (s.safe === pid) s.last = `${ctx.name(pid)}: Sista kortet!`; else s.vuln = pid;
+      if (s.safe === pid) s.last = `${ctx.name(pid)}: Uno!`; else s.vuln = pid;
     }
     s.safe = null;
     const plus = c.v === '+2' ? 2 : c.v === '+4' ? 4 : 0, over = !s.hands[pid].length;

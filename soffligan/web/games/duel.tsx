@@ -73,7 +73,7 @@ export function SkeppBoard({ v, room }: BoardProps) {
   );
 }
 
-// ---------- Vem är det? ----------
+// ---------- Vem där? ----------
 export function VemPhone({ v, room, me, send, myTurn }: PhoneProps) {
   const [mode, setMode] = useState<'flip' | 'ask' | 'guess'>('flip'), [g, setG] = useState<number | null>(null);
   useEffect(() => { setMode('flip'); setG(null); }, [v.turn, v.phase]);
@@ -112,13 +112,13 @@ export function VemBoard({ v, room }: BoardProps) {
   );
 }
 
-// ---------- Våglängd ----------
+// ---------- Wavelength ----------
 export function VagPhone({ v, room, me, send }: PhoneProps) {
   const [clue, setClue] = useState(''), [val, setVal] = useState(50), t = useRef(0), pend = useRef<any>(null);
   useEffect(() => { setClue(''); setVal(50); clearTimeout(pend.current); }, [v.ti, v.card]);
   const [l, r] = v.spectrum, name = (p: string) => P(room, p).name;
   const push = (x: number) => { setVal(x); clearTimeout(pend.current); const go = () => { t.current = Date.now(); send({ t: 'dial', v: x }); }; if (Date.now() - t.current > 120) go(); else pend.current = setTimeout(go, 130); };
-  if (v.phase === 'reveal') return <><Dial left={l} right={r} bands={v.bands} target={v.target} needles={v.teams ? [{ v: v.teamDial, color: '#FBEFD5' }] : Object.entries(v.dials).map(([p, x]) => ({ v: x as number, color: P(room, p).color, name: name(p) }))} /><Say big>{v.teams ? v.last : `Du får ${v.gained[me] ?? 0} poäng`}</Say><Next send={send} label="Nästa våglängd" /></>;
+  if (v.phase === 'reveal') return <><Dial left={l} right={r} bands={v.bands} target={v.target} needles={v.teams ? [{ v: v.teamDial, color: '#FBEFD5' }] : Object.entries(v.dials).map(([p, x]) => ({ v: x as number, color: P(room, p).color, name: name(p) }))} /><Say big>{v.teams ? v.last : `Du får ${v.gained[me] ?? 0} poäng`}</Say><Next send={send} label="Nästa runda" /></>;
   if (v.phase === 'clue') return me === v.psychic ? (
     <>
       <Say>Du ger ledtråden. Bara du ser målet.</Say>

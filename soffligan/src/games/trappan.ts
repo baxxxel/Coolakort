@@ -23,8 +23,8 @@ const finish = (s: S, ctx: any) => {
 };
 
 export const trappan: Game<S> = {
-  id: 'trappan', name: 'Trappan', min: 2, max: 8,
-  blurb: 'Skip-Bo-regler: bygg från 1 till 12 och töm din hög först.',
+  id: 'trappan', name: 'Skip-Bo', min: 2, max: 8,
+  blurb: 'Bygg från 1 till 12 och töm din hög först.',
   rules: ['Bygg högarna i mitten från 1 till 12. Jokern kan vara vilket tal som helst.', 'Spela från din hög, handen eller toppen av dina egna slänghögar. Tar handen slut får du fem nya.', 'Avsluta turen med att slänga ett kort i en av dina fyra slänghögar. Först att tömma sin hög vinner.'],
   drinkRules: ['Någon spelar tolvan: dela ut 1 klunk', 'Vinnaren delar ut 3 klunkar', 'Mest kvar i högen: 3 klunkar'],
   options: [{ id: 'size', label: 'Kort i högen', choices: [[10, '10'], [15, '15'], [20, '20'], [30, '30']], def: 10 }],
@@ -65,7 +65,7 @@ export const trappan: Game<S> = {
     must(i >= 0 && src[i], 'Välj ett kort'); must(fits(s, src[i], a.b), `Här behövs ${s.build[a.b].length + 1}`);
     s.build[a.b].push(...src.splice(i, 1)); s.stuck = 0;
     s.last = a.from === 'stock' ? `${ctx.name(pid)} spelar från sin hög` : undefined;
-    if (s.build[a.b].length === 12) { s.out.push(...s.build[a.b]); s.build[a.b] = []; s.last = `${ctx.name(pid)} blev klar med en trappa`; ctx.give(pid, 1, 'Spelade tolvan'); }
+    if (s.build[a.b].length === 12) { s.out.push(...s.build[a.b]); s.build[a.b] = []; s.last = `${ctx.name(pid)} byggde klart till 12`; ctx.give(pid, 1, 'Spelade tolvan'); }
     if (!s.stock[pid].length) return finish(s, ctx);
     if (!s.hands[pid].length) fill(s, pid, ctx.rng);
   },

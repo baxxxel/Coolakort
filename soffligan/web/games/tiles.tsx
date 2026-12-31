@@ -3,7 +3,7 @@ import { fits } from '../../src/games/faser';
 import { Hand } from '../hand';
 import { Actions, BoardProps, Btn, Next, P, PhoneProps, Say, Scores, Stop, Table, Tile, Turn, cx } from '../ui';
 
-// ---------- Sista kortet ----------
+// ---------- Uno ----------
 const FACE: Record<string, [any, string?]> = { skip: [<Stop />, 'Stå över'], rev: ['⇄', 'Byt håll'], '+2': ['+2'], wild: ['✱', 'Välj färg'], '+4': ['+4', 'Välj färg'] };
 const COL: [string, string][] = [['r', 'Röd'], ['g', 'Grön'], ['b', 'Blå'], ['y', 'Gul']];
 const U = ({ c, color, ...r }: any) => { const f = FACE[c.v] ?? [c.v]; return <Tile c={c.c === 'w' && color ? color : c.c} label={f[0]} sub={f[1]} {...r} />; };
@@ -19,7 +19,7 @@ export function SistaPhone({ v, room, me, send, myTurn }: PhoneProps) {
     <>
       <div class="topcard"><U c={v.top} color={v.color} size="lg" /><div>{myTurn ? <Say big>Din tur</Say> : <Turn room={room} id={v.turn} />}{v.last && <small>{v.last}</small>}{v.pending > 0 && <b>Lägg ett likadant kort eller ta upp {v.pending}</b>}</div></div>
       {v.vuln && v.vuln !== me && <Btn kind="alarm" onClick={() => send({ t: 'catch' })}>Sätt dit {P(room, v.vuln).name}!</Btn>}
-      {canSay && <Btn kind={armed ? 'done' : 'alarm'} disabled={armed} onClick={() => send({ t: 'uno' })}>{armed ? 'Sagt! Lägg ditt kort' : 'Sista kortet!'}</Btn>}
+      {canSay && <Btn kind={armed ? 'done' : 'alarm'} disabled={armed} onClick={() => send({ t: 'uno' })}>{armed ? 'Sagt! Lägg ditt kort' : 'Uno!'}</Btn>}
       <Hand id={room.code + room.game!.key + v.round} kind="sista" cards={v.hand as any[]} keyOf={(c) => String(c.id)} modes={[['Färg', (cs) => [...cs].sort((a, b) => 'rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c) || a.v.localeCompare(b.v))], ['Tecken', (cs) => [...cs].sort((a, b) => a.v.localeCompare(b.v) || 'rygbw'.indexOf(a.c) - 'rygbw'.indexOf(b.c))]]} render={(c) => <U c={c} dim={myTurn && !v.playable.includes(c.id)} on={c.id === v.drawn || c.id === wild} onClick={v.playable.includes(c.id) ? () => play(c) : undefined} />} />
       {myTurn && (wild !== null ? (
         <Actions><Say>Vilken färg?</Say><div class="nums four">{COL.map(([k, n]) => <button key={k} class={cx('btn', 'c-' + k)} onClick={() => send({ t: 'play', id: wild, color: k })}>{n}</button>)}</div></Actions>
@@ -43,7 +43,7 @@ export function SistaBoard({ v, room }: BoardProps) {
   );
 }
 
-// ---------- Tio faser ----------
+// ---------- Phase 10 ----------
 const F = ({ c, ...r }: any) => <Tile c={c.c} label={c.n === 0 ? '✱' : c.n === 13 ? <Stop /> : c.n} {...r} />;
 const Groups = ({ v, room, sel, onHit, size }: any) => v.pids.filter((p: string) => v.laid[p]).map((p: string) => (
   <div class="laid" key={p}><small>{P(room, p).name}</small>
