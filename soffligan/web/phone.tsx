@@ -3,6 +3,8 @@ import '@fontsource/shrikhand/latin-400.css';
 import '@fontsource-variable/familjen-grotesk';
 import './style.css';
 import { Hetsa } from './games/dryck';
+import { KlunkhjulMobil } from './games/dryck2';
+import { speaker, useLjud, useLjudstatus, vidTryck } from './ljud';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COLORS, BOT_LV, LEVELS, MUSIC, View } from '../src/core';
@@ -59,6 +61,8 @@ const Swatches = ({ color, set, taken = [] }: { color: string; set: (c: string) 
   <div class="swatches" role="group" aria-label="Färg">{COLORS.map((c) => <button type="button" key={c} class={cx(c === color && 'on')} disabled={taken.includes(c)} style={{ background: c }} aria-label={`Färg ${COLORS.indexOf(c) + 1}`} onClick={() => set(c)} />)}</div>
 );
 
+/** Lekar där alla ska trycka samtidigt. Då får inget ligga i vägen för knappen. */
+const TRYCK = ['ring', 'tvart', 'musik'];
 function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
   const [toast, setToast] = useState(''), tt = useRef<any>(null), [menu, setMenu] = useState(false);
   const { room, status, send, slow, busy, starting } = useRoom(code, () => ({ t: 'join', token, name: store.get('name'), color: store.get('color') }), (m) => { setToast(m); clearTimeout(tt.current); tt.current = setTimeout(() => setToast(''), 2600); });
@@ -70,6 +74,7 @@ function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
   useEffect(() => { if (busy) return; const t = setTimeout(() => last.current?.classList.remove('tryckt'), 120); return () => clearTimeout(t); }, [busy, room]);
   const me = room?.you ?? '', g = room?.game, myTurn = !!g?.waiting.includes(me);
   const dryck = !!g && byId[g.id].cat === 'dryck'; useEffect(() => { document.documentElement.classList.toggle('hets', dryck); return () => document.documentElement.classList.remove('hets'); }, [dryck]);
+  const [hjul, setHjul] = useState(false), hogt = !!room && room.hogtalare === me; useLjud(room, hogt); useEffect(() => (hogt ? vidTryck(() => speaker.start()) : undefined), [hogt]);
   const [stand, setStand] = useState(false);
   useEffect(() => { if (myTurn) navigator.vibrate?.(60); }, [myTurn, g?.key]);
   // Håll skärmen tänd under spelet.
@@ -84,13 +89,14 @@ function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
   const mine = P(room, me), host = !room.host || room.host === me;
   return (
     <>
-      <header class="bar"><Dot p={mine} size={30} /><b>{mine.name}</b>{room.drink.on && <span class="sips">{mine.dry ? 'Alkoholfritt' : plural(mine.sips, 'klunk', 'klunkar')}</span>}{host && <button class={cx('menu', 'mute', room.sound.mute && 'off')} aria-pressed={!!room.sound.mute} aria-label={room.sound.mute ? 'Slå på ljudet på TV:n' : 'Tysta TV:n'} onClick={() => send({ t: 'sound', mute: !room.sound.mute })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{room.sound.mute ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12" />}</svg></button>}{g && <button class="menu mute" aria-label="Ställning" onClick={() => setStand(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 21V14H8.8V21M8.8 21V7H15.2V21M15.2 21V11H21.5V21M1 21H23" /></svg></button>}<button class="menu" onClick={() => setMenu(true)}>Meny</button></header>
+      <header class="bar"><Dot p={mine} size={30} /><b>{mine.name}</b>{room.drink.on && <span class="sips" aria-label={mine.dry ? 'Alkoholfritt' : plural(mine.sips, 'klunk', 'klunkar')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3H19L17 21H7Z" />{!mine.dry && <path class="fyll" d="M6.2 10H17.8L16.5 20H7.5Z" />}</svg>{mine.dry ? 'Fri' : mine.sips}</span>}{room.hjulOk && <button class="menu mute hjulk" aria-label="Öppna Klunkhjulet" onClick={() => setHjul(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3V21M3 12H21M5.6 5.6L18.4 18.4M18.4 5.6L5.6 18.4" /></svg></button>}{host && <button class={cx('menu', 'mute', room.sound.mute && 'off')} aria-pressed={!!room.sound.mute} aria-label={room.sound.mute ? 'Slå på ljudet på TV:n' : 'Tysta TV:n'} onClick={() => send({ t: 'sound', mute: !room.sound.mute })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" />{room.sound.mute ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12" />}</svg></button>}{g && <button class="menu mute" aria-label="Ställning" onClick={() => setStand(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 21V14H8.8V21M8.8 21V7H15.2V21M15.2 21V11H21.5V21M1 21H23" /></svg></button>}<button class="menu" onClick={() => setMenu(true)}>Meny</button></header>
       {status !== 'open' && <div class="offline">Tappade kontakten, ansluter igen</div>}
       {!room.hostOnline && !host && <div class="offline">{P(room, room.host!).name} bestämmer men är borta. <button onClick={() => send({ t: 'host', pid: null })}>Låt alla bestämma</button></div>}
       <main class={cx('game', g && 'g-' + g.id)}>{g ? <Playing room={room} me={me} send={send} host={host} myTurn={myTurn} /> : <Lobby room={room} send={send} host={host} starting={starting} />}</main>
       {stand && <Standings room={room} close={() => setStand(false)} />}
       {menu && <Menu room={room} me={me} host={host} send={send} close={() => setMenu(false)} />}
-      <Drinks room={room} me={me} send={send} dold={dryck && ['redo', 'tryck'].includes(g!.v.phase)} />
+      <KlunkhjulMobil room={room} me={me} send={send} open={hjul} close={() => setHjul(false)} />
+      <Drinks room={room} me={me} send={send} dold={(!!room.hjul && !room.hjul.klar) || (dryck && !g!.v.over && !!byId[g!.id].snabb?.(g!.v) && (myTurn || TRYCK.includes(g!.id) || g!.v.har === me))} />
       {slow && !toast && status === 'open' && <div class="toast vantar" role="status">Skickar</div>}
       {toast && <div class="toast" role="alert">{toast}</div>}
     </>
@@ -101,7 +107,7 @@ function Playing({ room, me, send, host, myTurn }: { room: View; me: string; sen
   const g = room.game!, { Phone } = UI[g.id], v = g.v;
   if (v.over) return (
     <>
-      <h2 class="title">{v.over.winners.map((p: string) => P(room, p).name).join(' och ')} vinner{v.over.winners.includes(me) && ', det är du!'}</h2>
+      <h2 class="title">{v.over.winners.length > 3 ? `${v.over.winners.length} delar på vinsten${v.over.winners.includes(me) ? ', du också!' : ''}` : <>{v.over.winners.map((p: string) => P(room, p).name).join(' och ')} vinner{v.over.winners.includes(me) && ', det är du!'}</>}</h2>
       <Scores room={room} rows={v.over.rows.map((r: any) => ({ pid: r.pid, txt: r.score, hot: v.over.winners.includes(r.pid) }))} />
       {host ? <Actions><div class="row3"><Btn onClick={() => send({ t: 'end' })}>Välj nytt spel</Btn><Btn kind="main" onClick={() => send({ t: 'start' })}>Spela igen</Btn></div></Actions> : <Say>{P(room, room.host!).name} väljer nästa spel</Say>}
     </>
@@ -110,7 +116,7 @@ function Playing({ room, me, send, host, myTurn }: { room: View; me: string; sen
   const mates = v.teams?.find((t: string[]) => t.includes(me)), now = g.waiting.filter((p) => mates?.includes(p));
   const note = mates && <div class="mates"><b>Lag {P(room, mates[0]).name}</b><span>{myTurn ? 'Du spelar för laget nu' : now.length === 1 ? `${P(room, now[0]).name} spelar för laget, hjälp till` : `Med ${mates.filter((p: string) => p !== me).map((p: string) => P(room, p).name).join(', ') || 'bara dig'}`}</span></div>;
   if (mates && v.phase === 'place' && !myTurn && !v.ready[v.side]) return <>{note}<Say big>{P(room, now[0]).name} gömmer lagets skepp</Say></>;
-  return <>{note}<Phone key={g.key} v={v} room={sides(room)} me={v.side ?? me} myTurn={myTurn} send={(a) => send({ t: 'g', a })} />{byId[g.id].cat === 'dryck' && !myTurn && !['redo', 'tryck'].includes(v.phase) && <Hetsa send={send} />}</>;
+  return <>{note}<Phone key={g.key} v={v} room={sides(room)} me={v.side ?? me} myTurn={myTurn} send={(a) => send({ t: 'g', a })} />{byId[g.id].cat === 'dryck' && !myTurn && !(TRYCK.includes(g.id) && byId[g.id].snabb?.(v)) && !(g.id === 'piskan' && v.har === me) && <Hetsa send={send} />}</>;
 }
 
 const DrinkSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => (
@@ -121,6 +127,7 @@ const DrinkSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => 
 );
 
 const SoundBox = ({ room, send }: { room: View; send: (m: any) => void }) => {
+  const har = room.hogtalare === room.you, st = useLjudstatus();
   const s = room.sound, left = useLeft(s.test?.until), now = left > 0 ? s.test!.what : null;
   const prov = (k: string, n: string) => <button class={cx('prov', now === k && 'on')} disabled={s.mute} aria-label={now === k ? `Stoppa ${n}` : `Provlyssna på ${n} i tio sekunder`} onClick={() => send({ t: 'sound', test: now === k ? 'off' : k })}>{now === k ? `Stoppa (${left})` : 'Provlyssna'}</button>;
   return (
@@ -129,7 +136,8 @@ const SoundBox = ({ room, send }: { room: View; send: (m: any) => void }) => {
       {s.fx && <div class="ljudrad"><span>Kort, marker, smällar och vinst</span>{prov('fx', 'spelljuden')}</div>}
       <button class={cx('switch', s.music !== 'off' && 'yes')} role="switch" aria-checked={s.music !== 'off'} onClick={() => { if (s.music !== 'off') store.set('stil', s.music); send({ t: 'sound', music: s.music !== 'off' ? 'off' : store.get('stil') ?? 'soffa' }); }}><b>Musik</b><i /></button>
       {s.music !== 'off' && <div class="ljud">{MUSIC.filter(([k]) => k !== 'off').map(([k, n]) => <div class="ljudrad" key={k}><button class={cx('stil', s.music === k && 'on')} aria-pressed={s.music === k} onClick={() => send({ t: 'sound', music: k })}>{n}</button>{prov(k, n)}</div>)}</div>}
-      <p class="hintp">{s.mute ? 'TV:n är tystad. Tryck på högtalaren högst upp för att höra något.' : 'Hörs inget? Tryck en gång på mittknappen på TV:ns fjärrkontroll.'}</p>
+      <button class={cx('switch', har && 'yes')} role="switch" aria-checked={har} onClick={() => { if (!har) speaker.start(); send({ t: 'hogtalare', on: !har }); }}><b>Spela ljudet från den här mobilen</b><i /></button>
+      <p class="hintp">{s.mute ? 'Ljudet är tystat. Tryck på högtalaren högst upp för att höra något.' : har ? (st === 'på' ? 'Allt ljud kommer från din mobil, TV:n är tyst. Koppla gärna till en högtalare. Hörs inget på iPhone? Slå av ljudlöst läge och låt skärmen vara tänd.' : 'Tryck var som helst på skärmen så startar ljudet.') : room.hogtalare ? `${P(room, room.hogtalare).name} spelar ljudet från sin mobil.` : room.tvljud === 'saknas' ? 'TV:ns webbläsare kan inte spela ljud. Använd en mobil i stället.' : room.tvljud === 'väntar' ? 'TV:n väntar på ett tryck. Tryck på mittknappen på fjärrkontrollen. Fungerar det inte, använd en mobil.' : 'TV:n säger att ljudet är igång. Hörs inget ändå? Höj volymen på TV:n eller använd en mobil.'}</p>
     </details>
   );
 };
@@ -250,7 +258,7 @@ function Drinks({ room, me, send, dold }: { room: View; me: string; send: (m: an
   if (dold) return null;
   if (q.length) {
     const sips = q.filter((f) => f.kind === 'drink'), n = sips.reduce((a, f) => a + f.n, 0), dare = q.find((f) => f.kind === 'dare'), glas = q.some((f) => f.kind === 'glas');
-    return <div class="sheet drink"><div class="inner"><h2>{glas ? 'Töm glaset!' : n ? `Drick ${plural(n, 'klunk', 'klunkar')}` : dare!.text}</h2><Say>{[...new Set(q.map((f) => (f.from ? `Från ${P(room, f.from).name}` : f.reason)))].join('. ')}</Say><Btn kind="main" onClick={() => setQ([])}>{n || glas ? 'Skål!' : 'Klart'}</Btn></div></div>;
+    return <div class="sheet drink"><div class="inner"><h2>{q.some((f) => f.kind === 'shot') ? 'Ta en shot!' : glas ? 'Töm glaset!' : n ? `Drick ${plural(n, 'klunk', 'klunkar')}` : dare?.text}</h2><Say>{[...new Set(q.map((f) => (f.from ? `Från ${P(room, f.from).name}` : f.reason)))].join('. ')}</Say><Btn kind="main" onClick={() => setQ([])}>{n || !dare ? 'Skål!' : 'Klart'}</Btn></div></div>;
   }
   const g = room.gives[0];
   if (!g) return null;

@@ -15,6 +15,8 @@ export const LEVELS = {
 };
 export const MUSIC: [string, string][] = [['off', 'Av'], ['soffa', 'Soffjazz'], ['disco', 'Disco'], ['arkad', 'Arkad'], ['lofi', 'Lofi'], ['spanning', 'Spänning'], ['hets', 'Hets']];
 export const BOT_LV: [Lv, string][] = [[1, 'Lätt'], [2, 'Vanlig'], [3, 'Svår']];
+/** Klunkhjulet snurrar så här länge, och visar sedan vem det blev. */
+export const HJUL = 6000, HJULVISA = 4000;
 const WATER_EVERY = 30 * 60_000, MAX_PLAYERS = 16;
 
 export interface Player {
@@ -24,7 +26,7 @@ export interface Player {
   /** Senaste numrerade tryck som servern tagit emot. */
   seq?: number; dry?: boolean; sips: number;
 }
-export interface Feed { id: number; pid: string | null; kind: 'drink' | 'dare' | 'water' | 'glas'; n: number; reason: string; text?: string; from?: string }
+export interface Feed { id: number; pid: string | null; kind: 'drink' | 'dare' | 'water' | 'glas' | 'shot'; n: number; reason: string; text?: string; from?: string }
 export interface RoomState {
   code: string; players: Player[]; nid: number;
   /** Den som ensam får välja spel och ändra regler. null: alla får. */
@@ -35,6 +37,10 @@ export interface RoomState {
   /** Hejarop från mobilerna i dricklekarna. Räknaren gör att TV:n ser när det kommer ett nytt. */
   heja?: { n: number; pid: string; at: number };
   sound: { fx: boolean; music: string; vol: number; mute?: boolean; test?: { id: number; what: string; until: number } };
+  /** Klunkhjulet: vem som helst kan snurra det mitt i ett spel. Spelet väntar så länge. */
+  hjul?: { id: number; pids: string[]; win: string; av: string; at: number; klar: boolean };
+  /** Mobilen som spelar ljudet i stället för TV:n, och om TV:n fått igång sitt ljud. */
+  hogtalare?: string; tvljud?: string;
   feed: Feed[]; gives: { id: number; pid: string; n: number; reason: string }[];
   played: Record<string, number>; lastWinners: string[]; trophies: Record<string, number>;
   /** Bottar på eller av. benched: de som väntar tills bottar slås på igen. */
@@ -74,6 +80,7 @@ export class Room {
   }
   /** I rena dricklekar är siffran på skärmen alltid det man dricker. Annars kan rummet välja hälften. */
   private skala = () => (this.r.game && byId[this.r.game.id].cat === 'dryck' ? 1 : LEVELS[this.r.drink.level].scale);
+  private hjulOk = () => this.r.drink.on || byId[this.r.game?.id ?? this.r.sel].cat === 'dryck';
   private takers = (from: string) => this.r.players.filter((p) => p.id !== from && !p.bot && !p.gone);
 
   private sip(pid: string, n: number, reason: string, now: number, from?: string) {
@@ -174,6 +181,14 @@ export class Room {
       }
       case 'skipGive': r.gives = r.gives.filter((x) => !(x.id === m.id && x.pid === pid)); return;
       case 'heja': if (r.game && byId[r.game.id].cat === 'dryck' && now - (r.heja?.at ?? 0) > 250) r.heja = { n: (r.heja?.n ?? 0) + 1, pid: pid!, at: now }; return;
+      case 'hjul': {
+        const g = r.game && byId[r.game.id]; must(this.hjulOk(), 'Slå på drickleken först'); must(!r.hjul, 'Hjulet snurrar redan'); must(!g?.snabb?.(r.game!.s) || r.game!.s.over, 'Vänta tills rundan är klar');
+        const med = r.players.filter((p) => !p.bot && !p.gone && (p.id === pid || this.online(p.id))).map((p) => p.id); must(med.length > 1, 'Det behövs minst två');
+        r.hjul = { id: this.id(), pids: med, win: pick(med, this.rng), av: pid, at: now, klar: false };
+        // Spelet pausas: allt som väntar på klockan flyttas fram lika länge.
+        const s: any = r.game?.s; if (s && !s.over) for (const k of ['wake', 'ends', 'since']) if (typeof s[k] === 'number' && s[k] > 0) s[k] += HJUL + HJULVISA; if (r.botAt) r.botAt += HJUL + HJULVISA; return;
+      }
+      case 'hogtalare': r.hogtalare = m.on ? pid : r.hogtalare === pid || !r.hogtalare || !this.online(r.hogtalare) ? undefined : r.hogtalare; return;
       case 'dry': me.dry = !!m.on; return;
       case 'me': {
         const n = clean(m.name); if (n) me.name = this.unique(n, pid);
@@ -268,13 +283,15 @@ export class Room {
   }
   /** Nästa tidpunkt då servern själv behöver göra något. */
   nextAt(): number | null {
-    const t = [this.r.game?.s.wake, this.r.botAt].filter((x): x is number => typeof x === 'number');
+    const h = this.r.hjul, t = [this.r.game?.s.wake, this.r.botAt, h && h.at + HJUL + (h.klar ? HJULVISA : 0)].filter((x): x is number => typeof x === 'number');
     return t.length ? Math.min(...t) : null;
   }
   /** Kör förfallna timers. Returnerar true om något ändrades. */
   run(now: number): boolean {
-    const g = this.r.game; let did = false;
-    if (!g) return false;
+    const g = this.r.game, h = this.r.hjul; let did = false;
+    if (h && !h.klar && now >= h.at + HJUL) { h.klar = did = true; const p = this.player(h.win); if (p) this.r.feed = [...this.r.feed, { id: this.id(), pid: p.id, kind: p.dry ? ('dare' as const) : ('shot' as const), n: 0, reason: 'Klunkhjulet', text: p.dry ? pick(DARES, this.rng) : undefined }].slice(-14); }
+    else if (h?.klar && now >= h.at + HJUL + HJULVISA) { this.r.hjul = undefined; did = true; }
+    if (!g) return did;
     if (g.s.wake !== undefined && g.s.wake <= now) { g.s.wake = undefined; byId[g.id].tick!(g.s, this.ctx(now)); this.settle(now); did = true; }
     if (this.r.botAt !== undefined && this.r.botAt <= now) {
       this.r.botAt = undefined; did = true;
@@ -297,6 +314,7 @@ export class Room {
       })),
       sel: r.sel, opts: this.options(r.sel), seats: this.seats(),
       bots: r.bots, botLv: r.botLv ?? 2, sound: r.sound ?? { fx: true, music: 'off', vol: 2 }, drink: { on: r.drink.on, level: r.drink.level },
+      hjul: r.hjul ? { ...r.hjul, win: pid && !r.hjul.klar ? '' : r.hjul.win } : null, hjulOk: this.hjulOk(), hogtalare: r.hogtalare && this.online(r.hogtalare) ? r.hogtalare : null, tvljud: r.tvljud ?? null,
       heja: r.heja ? { n: r.heja.n, pid: r.heja.pid } : null,
       feed: r.feed, gives: r.gives.filter((x) => pid === null || x.pid === pid),
       game: g ? { id: g.id, key: g.key, v: byId[g.id].view(g.s, pid), waiting: g.s.over ? [] : byId[g.id].waiting(g.s).filter((p) => p === pid || !byId[g.id].hush?.(g.s)) } : null,

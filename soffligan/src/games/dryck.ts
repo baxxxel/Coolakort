@@ -3,10 +3,10 @@ import { SANNING } from '../sanning';
 
 /** Gemensamt för dricklekarna: egen klunkräkning, utrop på TV:n och hur hett det är (0 till 1). */
 export interface Hets extends Base { sips: Record<string, number>; heat: number; rop?: { id: number; t: string }; spann?: boolean }
-const ropa = (s: Hets, t: string) => { s.rop = { id: (s.rop?.id ?? 0) + 1, t }; };
-const dr = (s: Hets, ctx: Ctx, p: string, n: number, why: string) => { s.sips[p] += n; ctx.drink(p, n, why); };
-const minst = (s: Hets) => { const r = ranking(s.pids, (p) => s.sips[p], '', true); return { winners: r.winners, rows: r.rows.map(({ pid }) => ({ pid, score: `${s.sips[pid]} ${s.sips[pid] === 1 ? 'klunk' : 'klunkar'}` })) }; };
-const bas = (pids: string[]) => ({ pids, sips: fromPids(pids, () => 0), heat: 0 });
+export const ropa = (s: Hets, t: string) => { s.rop = { id: (s.rop?.id ?? 0) + 1, t }; };
+export const dr = (s: Hets, ctx: Ctx, p: string, n: number, why: string) => { s.sips[p] += n; ctx.drink(p, n, why); };
+export const minst = (s: Hets) => { const r = ranking(s.pids, (p) => s.sips[p], '', true); return { winners: r.winners, rows: r.rows.map(({ pid }) => ({ pid, score: `${s.sips[pid]} ${s.sips[pid] === 1 ? 'klunk' : 'klunkar'}` })) }; };
+export const bas = (pids: string[]) => ({ pids, sips: fromPids(pids, () => 0), heat: 0 });
 export const FARG: Record<string, string> = { K: 'Klöver', R: 'Ruter', H: 'Hjärter', S: 'Spader' };
 const KN: Record<number, string> = { 11: 'Knekt', 12: 'Dam', 13: 'Kung', 14: 'Ess' };
 export const valor = (r: number) => KN[r] ?? String(r);
@@ -133,6 +133,7 @@ export const ring: Game<Ring> = {
     return { ...bas(pids), deck: rest, total: n, phase: 'drag', card: null, turn: pick(pids, ctx.rng), kungar: 0, mugg: 0, par: [], regler: [], master: null, tryckt: [], votes: {}, bust: 0 } as unknown as Ring;
   },
   view(s, pid) { const { deck, wake, votes, ...pub } = s, ut = s.phase === 'tryck'; return { ...pub, nu: ut, left: deck.length, votes: s.phase === 'visa' ? votes : null, mine: pid ? votes[pid] ?? null : null, done: Object.keys(votes), rule: s.card ? ELD[rank(s.card)] : null }; },
+  snabb: (s) => s.phase === 'redo' || s.phase === 'tryck',
   waiting: (s) => (s.phase === 'tryck' ? s.pids.filter((p) => !s.tryckt.includes(p)) : s.phase === 'peka' ? s.pids.filter((p) => !(p in s.votes)) : ['drag', 'vem', 'kompis', 'regel'].includes(s.phase) ? [s.turn] : []),
   act(s, pid, a, ctx) {
     if (a.t === 'brott') { must(s.regler.length || s.master, 'Det finns ingen regel än'); must(s.pids.includes(a.p), 'Välj en person'); must(ctx.now - s.bust > 2500, 'Vänta lite'); s.bust = ctx.now; drick(s, ctx, a.p, 1, 'Regelbrott'); ropa(s, `Regelbrott av ${ctx.name(a.p)}!`); return; }
@@ -157,13 +158,13 @@ export const ring: Game<Ring> = {
   bot(s, pid, ctx) { const o = pick(s.pids.filter((p) => p !== pid), ctx.rng); return s.phase === 'drag' ? { t: 'drag' } : s.phase === 'tryck' ? { t: 'tryck' } : s.phase === 'regel' ? { t: 'regel', v: pick(['Ingen får säga namn', 'Drick med fel hand', 'Inga svordomar', 'Peka inte'], ctx.rng) } : { t: s.phase, p: o }; },
 };
 
-// ---------- Sänk given ----------
+// ---------- Fuck the dealer ----------
 interface Given extends Hets { phase: 'g1' | 'g2' | 'vand' | 'visa' | 'over'; deck: Card[]; total: number; card: Card; given: string; turn: string; g: number[]; fel: number; ute: Record<number, number> }
 function nastaKort(s: Given) { s.card = s.deck.pop()!; s.g = []; s.phase = 'g1'; s.spann = false; }
 export const given: Game<Given> = {
-  id: 'given', name: 'Sänk given', min: 3, max: 12, cat: 'dryck', blurb: 'Gissa given kort. Träffar du får given dricka, missar du blir det dyrt.',
-  rules: ['En är giv och ser översta kortet på sin mobil. De andra gissar valören i tur och ordning.', 'Du får två gissningar. Efter den första säger given om kortet är högre eller lägre.', 'Gissar du rätt dricker given. Gissar du fel två gånger dricker du lika många klunkar som du var ifrån.', 'TV:n visar hur många av varje valör som redan varit uppe, så det lönar sig att räkna.', 'När tre i rad gissat fel går given vidare till nästa person.', 'Minst klunkar när korten är slut vinner.'],
-  drinkRules: ['Rätt på första gissningen: given dricker 5', 'Rätt på andra: given dricker 3', 'Fel: drick skillnaden mellan din gissning och kortet'],
+  id: 'given', name: 'Fuck the dealer', min: 3, max: 12, cat: 'dryck', blurb: 'Gissa dealerns kort. Träffar du får dealern dricka, missar du blir det dyrt.',
+  rules: ['En är dealer och ser översta kortet på sin mobil. De andra gissar valören i tur och ordning.', 'Du får två gissningar. Efter den första säger dealern om kortet är högre eller lägre.', 'Gissar du rätt dricker dealern. Gissar du fel två gånger dricker du lika många klunkar som du var ifrån.', 'TV:n visar hur många av varje valör som redan varit uppe, så det lönar sig att räkna.', 'När tre i rad gissat fel går leken vidare till nästa person.', 'Minst klunkar när korten är slut vinner.'],
+  drinkRules: ['Rätt på första gissningen: dealern dricker 5', 'Rätt på andra: dealern dricker 3', 'Fel: drick skillnaden mellan din gissning och kortet'],
   options: [{ id: 'n', label: 'Antal kort', choices: [[16, '16'], [26, 'Halva leken'], [52, 'Hela leken']], def: 26 }],
   init(pids, o, ctx) { const d = shuffle(deck52(), ctx.rng).slice(0, +o.n), g = pick(pids, ctx.rng), s = { ...bas(pids), deck: d, total: d.length, given: g, turn: after(pids, g), fel: 0, ute: {} } as unknown as Given; nastaKort(s); return s; },
   view(s, pid) { const { deck, card, wake, ...pub } = s; return { ...pub, left: deck.length, kort: s.phase === 'visa' || s.phase === 'over' || pid === s.given ? card : '?', hint: s.g.length && s.phase !== 'vand' ? (rank(card) > s.g[0] ? 'Högre' : rank(card) < s.g[0] ? 'Lägre' : null) : null }; },
@@ -173,10 +174,10 @@ export const given: Game<Given> = {
     const r = rank(s.card), nm = ctx.name;
     if (s.phase === 'vand') {
       const g = s.g[s.g.length - 1]; s.spann = false; if (g !== r && s.g.length === 1) { s.phase = 'g2'; s.last = r > g ? 'Högre!' : 'Lägre!'; return; } s.phase = 'visa'; s.ute[r] = (s.ute[r] ?? 0) + 1; s.heat = 1 - s.deck.length / s.total;
-      if (g === r) { s.fel = 0; const n = s.g.length === 1 ? 5 : 3; s.last = `Rätt! Given dricker ${n}`; ropa(s, s.g.length === 1 ? 'Fullträff!' : 'Rätt!'); dr(s, ctx, s.given, n, `${nm(s.turn)} sänkte given`); } else { s.fel++; const n = Math.abs(g - r); s.last = `${nm(s.turn)} var ${n} ifrån`; if (n > 4) ropa(s, 'Inte ens nära!'); dr(s, ctx, s.turn, n, `${n} ifrån`); } s.wake = ctx.now + 5500; return;
+      if (g === r) { s.fel = 0; const n = s.g.length === 1 ? 5 : 3; s.last = `Rätt! Dealern dricker ${n}`; ropa(s, s.g.length === 1 ? 'Fullträff!' : 'Rätt!'); dr(s, ctx, s.given, n, `${nm(s.turn)} satte dit dealern`); } else { s.fel++; const n = Math.abs(g - r); s.last = `${nm(s.turn)} var ${n} ifrån`; if (n > 4) ropa(s, 'Inte ens nära!'); dr(s, ctx, s.turn, n, `${n} ifrån`); } s.wake = ctx.now + 5500; return;
     }
     if (s.phase !== 'visa') return; if (!s.deck.length) { s.phase = 'over'; s.over = minst(s); return; } s.last = undefined;
-    if (s.fel >= 3) { s.fel = 0; s.given = after(s.pids, s.given); ropa(s, `${nm(s.given)} är ny giv!`); } do s.turn = after(s.pids, s.turn); while (s.turn === s.given); nastaKort(s);
+    if (s.fel >= 3) { s.fel = 0; s.given = after(s.pids, s.given); ropa(s, `${nm(s.given)} är ny dealer!`); } do s.turn = after(s.pids, s.turn); while (s.turn === s.given); nastaKort(s);
   },
   bot(s, _pid, ctx) { const up = s.g.length ? rank(s.card) > s.g[0] : null, ok = Array.from({ length: 13 }, (_, i) => i + 2).filter((r) => up === null || (up ? r > s.g[0] : r < s.g[0])); if ((ctx.lv ?? 2) === 1) return { t: 'g', r: pick(ok, ctx.rng) }; const mid = (ok[0] + ok[ok.length - 1]) / 2; return { t: 'g', r: ok.sort((a, b) => (s.ute[a] ?? 0) * 2 + Math.abs(a - mid) - (s.ute[b] ?? 0) * 2 - Math.abs(b - mid))[0] }; },
 };

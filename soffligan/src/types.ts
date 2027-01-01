@@ -71,6 +71,8 @@ export interface Game<S extends Base = any> {
   waiting(s: S): string[];
   /** Ska det hållas hemligt vilka vi väntar på? Då får var och en bara veta om den själv. */
   hush?(s: S): boolean;
+  /** Går något på tid just nu, så att Klunkhjulet inte får komma i vägen? */
+  snabb?(s: S): boolean;
   /** Räcker det att en av dem vi väntar på agerar? Då låter bottar människorna bestämma. */
   shared?(s: S): boolean;
   bot(s: S, pid: string, ctx: Ctx): any;
