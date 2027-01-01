@@ -8,7 +8,7 @@ export const JULIA = [
   { id: 'sjuan', name: 'Sjuan', sub: '+1 poäng när du inte kan lägga och för varje kort du har kvar' },
 ] as const;
 /** Lägsta och högsta utlagda valör per färg. Esset räknas som 1. */
-type Laid = Record<string, { lo: number; hi: number } | null>;
+export type Laid = Record<string, { lo: number; hi: number } | null>;
 interface S extends Base {
   phase: 'play' | 'trick' | 'pass' | 'roundEnd' | 'over'; ri: number; laps: number; dealer: string; turn: string;
   hands: Record<string, Card[]>; trick: { pid: string; c: Card }[]; trickWinner?: string;
@@ -19,10 +19,10 @@ interface S extends Base {
   gain: Record<string, number>; scores: Record<string, number>; sticks: Record<string, number>; history: { ri: number; gain: Record<string, number> }[];
 }
 const kind = (s: { ri: number }) => JULIA[s.ri % 5].id;
-const low = (c: Card) => (rank(c) === 14 ? 1 : rank(c));
+export const low = (c: Card) => (rank(c) === 14 ? 1 : rank(c));
 const best = (t: S['trick']) => t.reduce((a, b) => (suit(b.c) === suit(t[0].c) && rank(b.c) > rank(a.c) ? b : a));
-const fits = (laid: Laid, c: Card) => { const l = laid[suit(c)], v = low(c); return v === 7 ? !l : !!l && (v === l.lo - 1 || v === l.hi + 1); };
-const lay = (laid: Laid, c: Card) => { const l = laid[suit(c)], v = low(c); laid[suit(c)] = l ? { lo: Math.min(l.lo, v), hi: Math.max(l.hi, v) } : { lo: 7, hi: 7 }; };
+export const fits = (laid: Laid, c: Card) => { const l = laid[suit(c)], v = low(c); return v === 7 ? !l : !!l && (v === l.lo - 1 || v === l.hi + 1); };
+export const lay = (laid: Laid, c: Card) => { const l = laid[suit(c)], v = low(c); laid[suit(c)] = l ? { lo: Math.min(l.lo, v), hi: Math.max(l.hi, v) } : { lo: 7, hi: 7 }; };
 const follow = (h: Card[], t: S['trick']) => { const f = t.length ? h.filter((c) => suit(c) === suit(t[0].c)) : []; return f.length ? f : h; };
 const legal = (s: S, pid: string) => {
   const h = s.hands[pid];
@@ -135,7 +135,7 @@ export const julia: Game<S> = {
 };
 
 /** Enkel tumregel som både den vanliga boten och provspelningen använder. */
-function choose(k: string, hand: Card[], L: Card[], trick: S['trick'], n: number): Card {
+export function choose(k: string, hand: Card[], L: Card[], trick: S['trick'], n: number): Card {
   if (k === 'sjuan') {
     // Öppna helst där du själv sitter på fortsättningen.
     const v = (c: Card) => { const x = low(c), mine = hand.filter((o) => o !== c && suit(o) === suit(c) && (x === 7 || (x < 7 ? low(o) < x : low(o) > x))); return mine.reduce((a, o) => a + Math.abs(low(o) - 7), 0) + (x === 1 || x === 13 ? 1.5 : 0) + (mine.length ? 0 : -1); };

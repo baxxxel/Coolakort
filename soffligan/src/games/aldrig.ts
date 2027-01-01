@@ -16,7 +16,7 @@ function visa(s: S, ctx: any) {
   s.last = !med.length ? 'Ingen svarade' : n === 0 ? 'Ingen här har gjort det' : n === med.length ? 'Alla har gjort det!' : `${n} av ${med.length} har gjort det`;
 }
 export const aldrig: Game<S> = {
-  id: 'aldrig', name: 'Jag har aldrig', min: 3, max: 16, cat: 'dryck', blurb: 'Erkänn på mobilen och gissa hur många andra som har gjort det.',
+  id: 'aldrig', name: 'Jag har aldrig', min: 3, max: 16, cat: 'dryck', akta: true, blurb: 'Erkänn på mobilen och gissa hur många andra som har gjort det.',
   rules: ['TV:n visar ett påstående som börjar med Jag har aldrig.', 'Svara ärligt på mobilen om du har gjort det, och gissa hur många i rummet som har det, du själv inräknad.', 'TV:n visar hur många som har gjort det. Exakt rätt gissning ger 2 poäng, en ifrån ger 1.', 'Välj i inställningarna om namnen ska synas. Syns de inte får ingen veta vem som svarade vad.', 'Mest poäng efter sista påståendet vinner.'],
   drinkRules: ['Om namnen visas: har du gjort det dricker du 1 klunk', 'Om namnen visas och du är ensam: dela ut 2 klunkar', 'Om namnen är dolda: gissade du längst ifrån dricker du 1 klunk'],
   options: [{ id: 'kinds', label: 'Påståenden', multi: true, choices: Object.entries(ALDRIG).map(([k, x]) => [k, x.n]), def: 'mys,fest' }, { id: 'open', label: 'Visa vilka som har gjort det', choices: [['ja', 'Ja'], ['nej', 'Nej, bara antal']], def: 'ja' }, { id: 'rounds', label: 'Antal påståenden', choices: [[10, '10'], [15, '15'], [20, '20'], [30, '30']], def: 10 }],

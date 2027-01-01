@@ -167,7 +167,10 @@ const Control = ({ room, send, host }: { room: View; send: (m: any) => void; hos
   </div>
 );
 
-const CATS: ['dryck' | 'fest' | 'kort' | 'brade', string][] = [['dryck', 'Dricklekar'], ['fest', 'Fest och ord'], ['kort', 'Kortspel'], ['brade', 'Brädspel']];
+const CATS: [string, (g: (typeof GAMES)[number]) => boolean][] = [
+  ['Dricklekar', (g) => g.cat === 'dryck' && !!g.akta], ['Partylekar med klunkar', (g) => g.cat === 'dryck' && !g.akta],
+  ['Fest och ord', (g) => g.cat === 'fest'], ['Kortspel', (g) => g.cat === 'kort'], ['Brädspel', (g) => g.cat === 'brade'],
+];
 /** Regler med bilder från TV:n och mobilen. Går att öppna när som helst. */
 const Rules = ({ g, drink, close }: { g: (typeof GAMES)[number]; drink: boolean; close: () => void }) => (
   <div class="sheet regler" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) close(); }}>
@@ -186,7 +189,7 @@ function Lobby({ room, send, host, starting }: { room: View; send: (m: any) => v
   return (
     <>
       <h2 class="title">{host ? 'Välj spel' : g.name}</h2>
-      {host ? <>{CATS.map(([c, l]) => <div key={c}><h3 class="cat">{l}</h3><div class="games">{GAMES.filter((x) => x.cat === c).map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}{x.like && <span>som {x.like}</span>}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div></div>)}</> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
+      {host ? <>{CATS.map(([l, med]) => <div key={l}><h3 class="cat">{l}</h3><div class="games">{GAMES.filter(med).map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}{x.like && <span>som {x.like}</span>}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div></div>)}</> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
       <Say>{g.blurb}{g.like && ` Påminner om ${g.like}.`}</Say>
       <Btn kind="quiet" onClick={() => setRules(true)}>Regler och bilder</Btn>
       {rules && <Rules g={g} drink={room.drink.on} close={() => setRules(false)} />}

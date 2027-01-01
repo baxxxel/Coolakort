@@ -89,8 +89,13 @@ function Plan({ v, room, me }: { v: any; room: any; me?: string }) {
   }, [key, v.h]);
   return <div class="plan" style={{ '--b': `${((BOLL * 2) / VW) * 100}%` }}><Bild b={b} />{[...v.pids].sort((a: string, c: string) => +(a === me) - +(c === me)).map((p: string) => <span key={p} class={cx('boll', p === me && 'min')} ref={(e) => { refs.current[p] = e; }}><i style={{ background: P(room, p).color }} /></span>)}</div>;
 }
+/** Hur långt man drar för full kraft. Börjar man nära skärmens kant räcker det att dra dit, annars 120 punkter. */
+function fullt(s: { x: number; y: number; dx: number; dy: number }) {
+  const l = Math.hypot(s.dx, s.dy); if (l < 1) return 120; const ux = s.dx / l, uy = s.dy / l, K = 14, tx = ux < 0 ? (s.x - K) / -ux : ux > 0 ? (innerWidth - K - s.x) / ux : 999, ty = uy < 0 ? (s.y - K) / -uy : uy > 0 ? (innerHeight - K - s.y) / uy : 999;
+  return Math.max(36, Math.min(120, tx, ty));
+}
 export function GolfPhone({ v, room, me, send }: PhoneProps) {
-  const b = v.balls[me], [s, setS] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null), left = useLeft(v.phase === 'play' ? v.ends : undefined), rullar = v.rolling.includes(me), kan = v.phase === 'play' && !b.klar && !rullar, FULL = 150, p = s ? Math.min(1, Math.hypot(s.dx, s.dy) / FULL) : 0, ang = s ? Math.atan2(-s.dy, -s.dx) : 0;
+  const b = v.balls[me], [s, setS] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null), left = useLeft(v.phase === 'play' ? v.ends : undefined), rullar = v.rolling.includes(me), kan = v.phase === 'play' && !b.klar && !rullar, p = s ? Math.min(1, Math.hypot(s.dx, s.dy) / fullt(s)) : 0, ang = s ? Math.atan2(-s.dy, -s.dx) : 0;
   useEffect(() => { if (!kan) setS(null); }, [kan]);
   const ner = (e: PointerEvent) => { if (!kan) return; (e.currentTarget as any).setPointerCapture?.(e.pointerId); setS({ x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); }, dra = (e: PointerEvent) => s && setS({ ...s, dx: e.clientX - s.x, dy: e.clientY - s.y }), upp = () => { if (s && p > 0.06) send({ t: 'slag', a: ang, p: Math.round(p * 1000) / 1000 }); setS(null); };
   const head = <Fraga small={`Hål ${v.h + 1} av ${v.of}, par ${BANOR[v.hole].par}`} text={BANOR[v.hole].n} />;

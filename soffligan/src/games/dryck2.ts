@@ -262,7 +262,7 @@ export const musik: Game<Mus> = {
 interface Pisk extends Hets { phase: 'redo' | 'ladda' | 'pisk' | 'traff' | 'over'; har: string; fran: string | null; miss: string | null; at: number; slut: number; tid: number; n: number; traffar: number; ends: number }
 function ladda(s: Pisk, ctx: Ctx) { const kvar = Math.max(0, s.slut - ctx.now) / (s.tid * 1000); s.phase = 'ladda'; s.heat = 1 - kvar * 0.8; s.fran = s.miss = null; s.wake = ctx.now + 1600 + Math.floor(ctx.rng() * (2500 + 4500 * kvar)); }
 export const piskan: Game<Pisk> = {
-  id: 'piskan', name: 'Piskan', min: 3, max: 16, cat: 'dryck', people: true, blurb: 'Snurra piskan i luften och piska någon precis när det smäller.',
+  id: 'piskan', name: 'Piskan', min: 3, max: 16, cat: 'dryck', akta: true, people: true, blurb: 'Snurra piskan i luften och piska någon precis när det smäller.',
   rules: ['En av er har piskan. Snurra armen i luften som ett lasso medan musiken går.', 'När pisksnärten kommer på TV:n ska du snabbt trycka på den du vill piska. Det syns och hörs samtidigt.', 'Träffar du i tid dricker den personen och tar över piskan.', 'Trycker du för tidigt eller för sent dricker du själv och har kvar piskan.', 'Snärtarna kommer tätare ju närmare slutet ni är.', 'Den som har piskan när låten är slut dricker extra.', 'Minst klunkar vinner.'],
   drinkRules: ['Blev piskad: drick 1', 'För tidigt eller för sent: drick 2', 'Har piskan när låten är slut: drick 4'],
   options: [{ id: 'tid', label: 'Låtens längd', choices: [[60, '1 min'], [120, '2 min'], [180, '3 min']], def: 120 }],
@@ -287,7 +287,7 @@ export const piskan: Game<Pisk> = {
 // ---------- Högre lägre ----------
 interface Hog extends Hets { phase: 'val' | 'vand' | 'ratt' | 'fel' | 'over'; deck: Card[]; total: number; rad: Card[]; nasta: Card | null; turn: string; kedja: number; egna: number; guess: 'over' | 'under'; rekord: number }
 export const hogre: Game<Hog> = {
-  id: 'hogre', name: 'Högre lägre', min: 2, max: 16, cat: 'dryck', blurb: 'Är nästa kort högre eller lägre? Kedjan växer tills någon spricker.',
+  id: 'hogre', name: 'Högre lägre', min: 2, max: 16, cat: 'dryck', akta: true, blurb: 'Är nästa kort högre eller lägre? Kedjan växer tills någon spricker.',
   rules: ['Ett kort ligger uppe på TV:n. Gissa om nästa är högre eller lägre.', 'Gissar du rätt växer kedjan. Efter tre rätt i rad får du skicka vidare till nästa person.', 'Kedjan följer med när du skickar vidare, så den blir farligare för varje person.', 'Gissar du fel dricker du lika många klunkar som kedjan är lång, plus en. Samma valör räknas som fel.', 'Efter ett fel börjar nästa person på en ny kedja.', 'Minst klunkar när korten är slut vinner.'],
   drinkRules: ['Fel: drick kedjans längd plus 1', 'Klarar du sex rätt på en tur: dela ut 3'],
   options: [{ id: 'n', label: 'Antal kort', choices: [[26, 'Halva leken'], [52, 'Hela leken'], [104, 'Två lekar']], def: 52 }],

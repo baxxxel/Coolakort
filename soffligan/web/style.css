@@ -372,3 +372,5 @@ textarea{width:100%;border:0;border-radius:4px;background:var(--paper);color:var
 @media (prefers-reduced-motion:reduce){.gunga,.vag,.ljus i,.disko .dansare g,.disko .dansare path{animation:none}}
 .khjul h1.namn2{font-size:76px}.hets .buzzer{padding:0 22px;text-wrap:balance}.storval button{padding:0 9px;font-size:26px}@media(max-width:380px){.bar{gap:3px;padding-left:10px}.bar .menu{padding:6px 7px}}
 .disko h1.lang{font-size:72px}.disko.stopp h1{font-size:190px}
+.burken2{width:330px;max-width:100%;overflow:visible;display:block;margin:0 auto}.game .burken2{width:100%;max-height:300px}.valter .skiva{animation:ras 1.1s ease-in forwards;transform-box:fill-box;transform-origin:50% 50%}@keyframes ras{to{transform:translate(var(--fx),190px) rotate(var(--fr));opacity:.25}}.hets .buzzer.slapp{aspect-ratio:auto;width:100%;min-height:110px;border-radius:10px;margin:0;touch-action:none}
+.eldring .burken2{width:400px;max-width:none}
