@@ -28,6 +28,7 @@ export const hast: Game<S> = {
   options: [{ id: 'rounds', label: 'Antal lopp', choices: [[3, '3'], [5, '5'], [8, '8'], [12, '12']], def: 5 }], live: { rounds: (s, v) => { s.rounds = Math.max(v, s.round); } },
   init(pids, o, ctx) { const s = { pids, pool: [], round: 1, rounds: +o.rounds, scores: fromPids(pids, () => 0) } as unknown as S; ny(s, ctx); return s; },
   view(s, pid) { const { pool, horses, bets, wake, path, notes, ...pub } = s; return { ...pub, horses: horses.map(({ n, odds }) => ({ n, odds })), done: Object.keys(bets), mine: pid ? bets[pid] ?? null : null, bets: s.phase === 'bet' ? null : bets, path: pid ? null : path, notes: pid ? null : notes }; },
+  snabb: (s) => s.phase === 'race',
   waiting: (s) => (s.phase === 'bet' ? s.pids.filter((p) => !(p in s.bets)) : []),
   act(s, pid, a, ctx) { if (a.t === 'next') { must(s.phase === 'goal'); return this.tick!(s, ctx); } must(a.t === 'bet' && s.phase === 'bet', 'Loppet har börjat'); must(!(pid in s.bets), 'Du har redan satsat'); must(isInt(a.h, 0, BANOR - 1) && isInt(a.n, 1, 5), 'Välj häst och insats'); s.bets[pid] = { h: a.h, n: a.n }; if (s.pids.every((p) => p in s.bets)) starta(s, ctx); },
   tick(s, ctx) {

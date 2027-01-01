@@ -66,6 +66,7 @@ export class PartyRoom extends DurableObject<Env> {
     const tag = (ws.deserializeAttachment() ?? {}) as Tag;
     try {
       if (m.t === 'board') ws.serializeAttachment({ board: true });
+      else if (m.t === 'tvljud' && tag.board) { if (!['på', 'väntar', 'saknas'].includes(m.s) || this.room.r.tvljud === m.s) { this.state(ws); return; } this.room.r.tvljud = m.s; }
       else if (m.t === 'join') {
         if (typeof m.token !== 'string' || m.token.length < 16) return;
         const p = this.room.join(m.token.slice(0, 64), m.name, m.color, Date.now());

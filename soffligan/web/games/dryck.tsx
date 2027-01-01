@@ -20,13 +20,13 @@ export function Hetsa({ send }: { send: (m: any) => void }) {
   const [n, setN] = useState(0), at = useRef(0);
   return <button class="hetsa" onClick={() => { const t = Date.now(); if (t - at.current < 350) return; at.current = t; setN(n + 1); send({ t: 'heja' }); }}><b key={n}>{HEJA[n % HEJA.length]}</b><small>Hetsa på TV:n</small></button>;
 }
-const K = ({ c, w, cls }: { c: string; w: number; cls?: string }) => <div class={cx('dk', cls)} style={{ '--dw': `${w}px` }}><Card c={c} /></div>;
+export const K = ({ c, w, cls }: { c: string; w: number; cls?: string }) => <div class={cx('dk', cls)} style={{ '--dw': `${w}px` }}><Card c={c} /></div>;
 /** Ett val som glöms av sig självt när frågan byts, utan att ett snabbt tryck går förlorat. */
-function useVal<T>(key: string, tom: T): [T, (v: T) => void] { const [x, set] = useState<{ k: string; v: T }>({ k: key, v: tom }); return [x.k === key ? x.v : tom, (v) => set({ k: key, v })]; }
-const Klocka = ({ left }: { left: number }) => <b class={cx('klocka', left <= 5 && 'snart')}>{left}</b>;
-const Rubrik = ({ small, text, left }: { small: string; text: string; left?: number }) => <div class="nfraga"><div><small>{small}</small><h2 class={cx(text.length > 34 && 'lang')}>{text}</h2></div>{left !== undefined && <Klocka left={left} />}</div>;
-const Sips = ({ v, room, hot }: { v: any; room: View; hot?: string | null }) => <div class={cx('sipsr', v.pids.length > 10 && 'tat')}>{v.pids.map((p: string) => <span key={p} class={cx(hot === p && 'nu')}><Dot p={P(room, p)} size={34} /><b>{P(room, p).name}</b><em>{v.sips[p]}</em></span>)}</div>;
-const Mina = ({ v, me }: { v: any; me: string }) => <Say>Du har fått {plural(v.sips[me], 'klunk', 'klunkar')} hittills.</Say>;
+export function useVal<T>(key: string, tom: T): [T, (v: T) => void] { const [x, set] = useState<{ k: string; v: T }>({ k: key, v: tom }); return [x.k === key ? x.v : tom, (v) => set({ k: key, v })]; }
+export const Klocka = ({ left }: { left: number }) => <b class={cx('klocka', left <= 5 && 'snart')}>{left}</b>;
+export const Rubrik = ({ small, text, left }: { small: string; text: string; left?: number }) => <div class="nfraga"><div><small>{small}</small><h2 class={cx(text.length > 34 && 'lang')}>{text}</h2></div>{left !== undefined && <Klocka left={left} />}</div>;
+export const Sips = ({ v, room, hot }: { v: any; room: View; hot?: string | null }) => <div class={cx('sipsr', v.pids.length > 10 && 'tat')}>{v.pids.map((p: string) => <span key={p} class={cx(hot === p && 'nu')}><Dot p={P(room, p)} size={34} /><b>{P(room, p).name}</b><em>{v.sips[p]}</em></span>)}</div>;
+export const Mina = ({ v, me }: { v: any; me: string }) => <Say>Du har fått {plural(v.sips[me], 'klunk', 'klunkar')} hittills.</Say>;
 const SUITS: [string, string][] = [['K', '♣'], ['R', '♦'], ['H', '♥'], ['S', '♠']];
 
 // ---------- Hästkapplöpning ----------
@@ -97,20 +97,20 @@ export function RingBoard({ v, room }: BoardProps) {
       <div class="rlapp">{v.regler.map((r: string) => <p key={r}>{r}</p>)}{v.master && <p>{P(room, v.master).name} är frågemästare</p>}{v.par.slice(-3).map((q: string[]) => <p key={q.join()}>{P(room, q[0]).name} och {P(room, q[1]).name} dricker ihop</p>)}</div></div></div>;
 }
 
-// ---------- Sänk given ----------
+// ---------- Fuck the dealer ----------
 const VAL = Array.from({ length: 13 }, (_, i) => i + 2), kortv = (r: number) => ({ 11: 'Kn', 12: 'D', 13: 'K', 14: 'E' })[r] ?? String(r);
 export function GivenPhone({ v, room, me, send }: PhoneProps) {
   const [r, setR] = useVal<number | null>(`${v.phase}${v.left}`, null), tur = v.turn === me, giv = v.given === me, nm = P(room, v.turn).name;
-  const head = <Rubrik small={`${v.left + 1} kort kvar, ${P(room, v.given).name} är giv`} text={v.phase === 'visa' ? v.last : giv ? 'Håll masken' : tur ? (v.g.length ? v.hint === 'Högre' ? 'Högre!' : 'Lägre!' : 'Vad är kortet?') : `${nm} gissar`} />;
+  const head = <Rubrik small={`${v.left + 1} kort kvar, ${P(room, v.given).name} är dealer`} text={v.phase === 'visa' ? v.last : giv ? 'Håll masken' : tur ? (v.g.length ? v.hint === 'Högre' ? 'Högre!' : 'Lägre!' : 'Vad är kortet?') : `${nm} gissar`} />;
   if (v.phase === 'visa') return <>{head}<div class="minkort"><K key={v.kort} c={v.kort} w={118} cls="vand" /></div><Mina v={v} me={me} /><Next send={send} label={v.left ? 'Nästa kort' : 'Visa resultatet'} /></>;
   if (giv) return <>{head}<div class="minkort"><K c={v.kort} w={118} /><Say>Bara du ser kortet. Säg inget!</Say></div><Say big>{v.last ?? `${nm} funderar`}</Say></>;
   if (!tur || v.phase === 'vand') return <>{head}<Say big>{v.last ?? 'Missa inte vad som redan varit uppe, det syns på TV:n.'}</Say><Mina v={v} me={me} /></>;
   const ok = (x: number) => !v.g.length || (v.hint === 'Högre' ? x > v.g[0] : x < v.g[0]);
-  return <>{head}<Say>{v.g.length ? 'Sista chansen. Du dricker skillnaden om det blir fel.' : 'Rätt direkt ger given 5 klunkar.'}</Say><div class="valorer stora">{VAL.map((x) => <button key={x} disabled={!ok(x)} class={cx(r === x && 'on')} onClick={() => setR(x)}>{kortv(x)}<small>{v.ute[x] ? `${v.ute[x]} ute` : ''}</small></button>)}</div><Actions><Btn kind="main" disabled={r === null} onClick={() => r !== null && send({ t: 'g', r })}>{r === null ? 'Välj en valör' : `Gissa ${valor(r).toLowerCase()}`}</Btn></Actions></>;
+  return <>{head}<Say>{v.g.length ? 'Sista chansen. Du dricker skillnaden om det blir fel.' : 'Rätt direkt ger dealern 5 klunkar.'}</Say><div class="valorer stora">{VAL.map((x) => <button key={x} disabled={!ok(x)} class={cx(r === x && 'on')} onClick={() => setR(x)}>{kortv(x)}<small>{v.ute[x] ? `${v.ute[x]} ute` : ''}</small></button>)}</div><Actions><Btn kind="main" disabled={r === null} onClick={() => r !== null && send({ t: 'g', r })}>{r === null ? 'Välj en valör' : `Gissa ${valor(r).toLowerCase()}`}</Btn></Actions></>;
 }
 export function GivenBoard({ v, room }: BoardProps) {
   const nm = P(room, v.turn).name;
-  return <div class="givb"><div class="givm"><div class="gp"><Dot p={P(room, v.given)} size={92} /><b>{P(room, v.given).name}</b><span>Giv</span></div><div class={cx(v.spann && 'skaka')}><K key={v.kort + v.left} c={v.kort} w={176} cls={v.kort !== '?' ? 'vand' : ''} /></div><div class="gp"><Dot p={P(room, v.turn)} size={92} /><b>{nm}</b><span>{v.g.length ? `Gissade ${v.g.map((x: number) => valor(x).toLowerCase()).join(', sedan ')}` : 'Gissar'}</span></div></div><h1>{v.last ?? 'Vad är kortet?'}</h1><div class="valrad">{VAL.map((x) => <span key={x} class={cx(v.ute[x] === 4 && 'slut')}><b>{kortv(x)}</b><i>{[0, 1, 2, 3].map((i) => <u key={i} class={cx(i < (v.ute[x] ?? 0) && 'ja')} />)}</i></span>)}</div><Say>{v.left + (v.phase === 'visa' ? 0 : 1)} kort kvar. {v.fel ? `${v.fel} av 3 missar i rad innan given byts.` : 'Tre missar i rad byter giv.'}</Say></div>;
+  return <div class="givb"><div class="givm"><div class="gp"><Dot p={P(room, v.given)} size={92} /><b>{P(room, v.given).name}</b><span>Dealer</span></div><div class={cx(v.spann && 'skaka')}><K key={v.kort + v.left} c={v.kort} w={176} cls={v.kort !== '?' ? 'vand' : ''} /></div><div class="gp"><Dot p={P(room, v.turn)} size={92} /><b>{nm}</b><span>{v.g.length ? `Gissade ${v.g.map((x: number) => valor(x).toLowerCase()).join(', sedan ')}` : 'Gissar'}</span></div></div><h1>{v.last ?? 'Vad är kortet?'}</h1><div class="valrad">{VAL.map((x) => <span key={x} class={cx(v.ute[x] === 4 && 'slut')}><b>{kortv(x)}</b><i>{[0, 1, 2, 3].map((i) => <u key={i} class={cx(i < (v.ute[x] ?? 0) && 'ja')} />)}</i></span>)}</div><Say>{v.left + (v.phase === 'visa' ? 0 : 1)} kort kvar. {v.fel ? `${v.fel} av 3 missar i rad innan dealern byts.` : 'Tre missar i rad byter dealer.'}</Say></div>;
 }
 
 // ---------- Lögntärning ----------

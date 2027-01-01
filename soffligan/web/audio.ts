@@ -35,6 +35,9 @@ const FX: Record<string, (ac: BaseAudioContext, o: AudioNode, t: number) => void
   trumma: (a, o, t) => { for (let i = 0; i < 26; i++) burst(a, o, t + i * 0.055, 0.05, 0.08 + i * 0.011, 1500 + i * 30, 'bandpass'); },
   puls: (a, o, t) => { tone(a, o, t, 74, 0.13, 0.7, 'sine', 44); tone(a, o, t + 0.19, 64, 0.16, 0.5, 'sine', 40); },
   heja: (a, o, t) => { burst(a, o, t, 0.5, 0.22, 1100, 'bandpass', 1700); burst(a, o, t + 0.05, 0.4, 0.14, 620, 'bandpass', 900); },
+  snurr: (a, o, t) => { for (let i = 0; i < 46; i++) { const x = i / 45, d = 5.3 * (1 - Math.pow(1 - x, 0.34)); burst(a, o, t + d, 0.02, 0.3, 2600 + (i % 2) * 500, 'bandpass'); } },
+  hall: (a, o, t) => { burst(a, o, t, 0.45, 0.2, 900, 'bandpass', 1500); [0, 0.12, 0.26].forEach((d) => tone(a, o, t + d, 260 + Math.random() * 260, 0.09, 0.1, 'sine', 560)); },
+  pisk: (a, o, t) => { burst(a, o, t, 0.16, 0.25, 900, 'bandpass', 5200); burst(a, o, t + 0.15, 0.09, 1, 4200, 'highpass'); tone(a, o, t + 0.15, 1500, 0.05, 0.4, 'square', 200); },
   tarning: (a, o, t) => [0, 0.07, 0.12, 0.2, 0.25, 0.36].forEach((d, i) => burst(a, o, t + d, 0.03, 0.4 - i * 0.04, 2100 + (i % 3) * 700, 'bandpass')),
   good: (a, o, t) => [72, 76, 79].forEach((m, i) => tone(a, o, t + i * 0.09, hz(m), 0.3, 0.2)),
   bad: (a, o, t) => [58, 57, 56, 55].forEach((m, i) => tone(a, o, t + i * 0.16, hz(m), i === 3 ? 0.55 : 0.18, 0.18, 'sawtooth')),
@@ -71,6 +74,11 @@ export class Speaker {
   ac: AudioContext | null = null;
   /** Hur mycket fortare musiken går, för dricklekarna. */
   fart = 1;
+  /** Sant på TV:n när en mobil spelar ljudet i stället. */
+  tyst = false; private krav: Style | null = null;
+  /** En lek som själv bestämmer när musiken ska gå. null lämnar tillbaka valet till rummet. */
+  tvinga(s: Style | null) { if (s === this.krav) return; this.krav = s; this.apply(this.base); }
+  get status() { return typeof AudioContext === 'undefined' ? 'saknas' : this.on ? 'på' : 'väntar'; }
   private music!: GainNode; private fxs!: GainNode; private n = 0; private at = 0; private last: Record<string, number> = {};
   private set: Sound = { fx: true, music: 'off', vol: 2 }; private base: Sound = this.set; private over: Partial<Sound> | null = null; private timers: any[] = [];
   /** Spelar en stil eller alla spelljud en stund, sedan gäller det vanliga valet igen. */
@@ -90,11 +98,11 @@ export class Speaker {
   }
   get on() { return this.ac?.state === 'running'; }
   apply(base: Sound) {
-    this.base = base; const s = { ...base, ...this.over };
+    this.base = base; const s = { ...base, ...this.over, ...(this.krav ? { music: this.krav } : {}) };
     if (s.music !== this.set.music) this.n = 0;
     this.set = s; if (!this.ac) return;
-    const v = s.mute ? 0 : [0, 0.35, 0.7, 1.1][s.vol], t = this.ac.currentTime;
-    this.music.gain.setTargetAtTime(s.music === 'off' ? 0 : v * 0.85, t, 0.15); this.fxs.gain.setTargetAtTime(s.fx ? v : 0, t, 0.05);
+    const v = s.mute || this.tyst ? 0 : [0, 0.35, 0.7, 1.1][s.vol], t = this.ac.currentTime;
+    this.music.gain.setTargetAtTime(s.music === 'off' ? 0 : v * 0.85, t, this.krav === 'off' ? 0.015 : 0.15); this.fxs.gain.setTargetAtTime(s.fx ? v : 0, t, 0.05);
   }
   private tick() {
     const ac = this.ac!; if (this.set.music === 'off' || ac.state !== 'running') { this.at = 0; return; }
@@ -128,6 +136,16 @@ export function soundFor(id: string, a: any, b: any): string | null {
     case 'bluff': return b.phase === 'reveal' && a.phase !== 'reveal' ? (b.show.bluff ? 'bad' : 'good') : changed('pile', 'counts') ? 'card' : null;
     case 'flip': return b.seven && !a.seven ? 'good' : b.lastCard && changed('lastCard') ? (b.lastCard.bust ? 'bad' : 'card') : changed('rows') ? 'flip' : null;
     case 'aldrig': case 'siffran': case 'avoss': case 'tid': return b.phase !== a.phase ? (b.phase === 'reveal' || b.phase === 'show' ? 'good' : 'flip') : b.done.length > a.done.length ? 'chip' : null;
+    case 'straff': return b.phase !== a.phase ? (b.phase === 'snurr' ? 'snurr' : b.phase === 'val' ? 'good' : null) : b.done.length > a.done.length ? 'chip' : null;
+    case 'baten': return b.phase !== a.phase ? (b.phase === 'sjunk' ? 'splash' : b.phase === 'lugn' ? 'drop' : null) : null;
+    case 'domaren': case 'dela': return b.done.length > a.done.length ? 'chip' : null;
+    case 'roulette': return b.phase !== a.phase ? (b.phase === 'pang' ? 'boom' : b.phase === 'puh' ? 'good' : null) : null;
+    case 'plankan': return b.phase !== a.phase ? (b.foll.length && !a.foll.length ? 'splash' : b.phase === 'val' ? 'drop' : null) : b.done.length > a.done.length ? 'chip' : null;
+    case 'fem': return b.phase !== a.phase ? (b.phase === 'visa' ? (b.bra ? 'good' : 'bad') : null) : null;
+    case 'tvart': return b.phase !== a.phase ? (b.phase === 'tryck' ? 'turn' : b.phase === 'visa' ? (b.snabbast ? 'good' : 'bad') : null) : b.done.length > a.done.length ? 'chip' : null;
+    case 'musik': return b.phase === 'stopp' && a.phase !== 'stopp' ? 'tuta' : b.tryckt.length > a.tryckt.length ? 'chip' : null;
+    case 'piskan': return b.phase === 'pisk' && a.phase !== 'pisk' ? 'pisk' : null;
+    case 'hogre': return b.phase !== a.phase ? (b.phase === 'ratt' ? 'good' : b.phase === 'fel' ? 'bad' : null) : null;
     case 'lopp': return b.phase === 'goal' && a.phase !== 'goal' ? 'win' : b.flip && changed('flip') ? 'bad' : changed('card', 'shown') && b.card ? 'card' : b.done.length > a.done.length ? 'chip' : null;
     case 'buss': return b.ok.length !== a.ok.length || changed('pi', 'row', 'hand') ? 'card' : b.done.length > a.done.length ? 'chip' : null;
     case 'chauffor': return b.phase !== a.phase ? (b.phase === 'ratt' ? 'good' : b.phase === 'fel' ? 'bad' : b.phase === 'framme' ? 'win' : changed('row') ? 'card' : null) : null;

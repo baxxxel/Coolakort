@@ -97,7 +97,7 @@ export function useRoom(code: string | null, hello: () => any, onErr?: (m: strin
     // Samma drag två gånger innan servern svarat är ett dubbeltryck.
     if (m.t === 'g' && queue.current.some((x) => x.m.t === 'g' && JSON.stringify(x.m.a) === JSON.stringify(m.a))) return;
     // Visaren dras många gånger i sekunden. Där räcker det att den sista kommer fram.
-    if ((m.t === 'g' && m.a?.t === 'dial') || m.t === 'heja') { if (ws.current?.readyState === 1) ws.current.send(JSON.stringify(m)); return; }
+    if ((m.t === 'g' && m.a?.t === 'dial') || m.t === 'heja' || m.t === 'tvljud') { if (ws.current?.readyState === 1) ws.current.send(JSON.stringify(m)); return; }
     seq.current = Math.max(seq.current + 1, Date.now()); const x = { i: seq.current, at: Date.now(), m: { ...m, i: seq.current } }; put([...queue.current, x]);
     if (ws.current?.readyState === 1 && status === 'open') { ws.current.send(JSON.stringify(x.m)); probe.current(2500); }
   };
