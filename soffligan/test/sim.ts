@@ -219,6 +219,7 @@ function invariants(room: Room, id: string) {
   if (id === 'poker') { const t = s.pids.reduce((a: number, p: string) => a + s.stacks[p], 0) + (s.phase === 'play' || s.phase === 'runout' ? Object.values<number>(s.put).reduce((a, b) => a + b, 0) : 0); ok(t === s.pids.length * room.options('poker').cash, `poker: marker försvann (${t}) hand ${s.hand}`); }
   if (id === 'sista') { const n = s.draw.length + s.discard.length + s.pids.reduce((a: number, p: string) => a + s.hands[p].length, 0); ok(n === 108, `sista: ${n} kort`); }
   const inHands = () => s.pids.reduce((a: number, p: string) => a + s.hands[p].length, 0);
+  if (id === 'sjuan') ok(Object.values<any>(s.laid).reduce((a, l) => a + (l ? l.hi - l.lo + 1 : 0), 0) + Object.values<any>(s.hands).reduce((a, h) => a + h.length, 0) === 52, 'sjuan: kort saknas');
   if (id === 'julia' && s.phase !== 'roundEnd' && s.phase !== 'over') { const on = Object.values<any>(s.laid).reduce((a, l) => a + (l ? l.hi - l.lo + 1 : 0), 0); ok(inHands() + s.aside.length + (on || s.seen.length) === 52, `julia: kort saknas i runda ${s.ri}`); }
   if (id === 'bluff') ok(inHands() + s.deck.length + s.out.length + s.pile.length === (s.pids.length > 5 ? 104 : 52), 'bluffstopp: kort saknas');
   if (id === 'flip') { const all = [...s.deck, ...s.out, ...s.held.map((h: any) => h.c), ...Object.values<any>(s.rows).flatMap((r) => [...r.nums, ...r.mods])]; ok(all.length === (s.pids.length > 8 ? 188 : 94) && new Set(all.map((c: any) => c.id)).size === all.length, `flip 7: ${all.length} kort`); }

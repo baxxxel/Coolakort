@@ -116,31 +116,42 @@ export const chauffor: Game<Chauf> = {
   bot(s, _p, ctx) { if (s.phase === 'vand') return { t: 'vand' }; const o = s.row.slice(0, s.at).map(rank).sort((x, y) => x - y); return { t: 'g', v: s.at === 1 ? (o[0] < 8 ? 'over' : 'under') : s.at === 2 ? (o[1] - o[0] > 7 ? 'inne' : 'ute') : pick(FRAGOR[s.at].a, ctx.rng)[0] }; },
 };
 
-// ---------- Eldringen ----------
+// ---------- Ring of Fire ----------
 export const ELD: Record<number, [string, string]> = { 14: ['Vattenfall', 'Alla dricker 2. Den som drog börjar, ingen slutar före sin granne.'], 2: ['Du', 'Den som drog delar ut 2 klunkar.'], 3: ['Jag', 'Den som drog dricker 3.'], 4: ['Golvet är lava', 'Vänta på signalen och tryck. Sist dricker 3, den som tjuvstartar också.'], 5: ['Grannarna', 'De som sitter bredvid den som drog dricker 2 var.'], 6: ['Ödet', 'Slumpen väljer någon som dricker 3.'], 7: ['Peka', 'Alla pekar på någon samtidigt. Den som får flest röster dricker 2.'], 8: ['Dryckesbroder', 'Välj någon som dricker varje gång du dricker, och tvärtom.'], 9: ['Rim', 'Säg ett ord. Gå laget runt med rim. Den som fastnar dricker 2.'], 10: ['Kategori', 'Hitta på en kategori. Gå laget runt. Den som fastnar dricker 2.'], 11: ['Ny regel', 'Hitta på en regel. Den som bryter mot den dricker 1.'], 12: ['Frågemästare', 'Den som svarar på frågemästarens frågor dricker 1, tills nästa dam dras.'], 13: ['Kungen', 'Tre klunkar hälls i kungens mugg. Den fjärde kungen tömmer den.'] };
-interface Ring extends Hets { phase: 'drag' | 'visa' | 'redo' | 'tryck' | 'peka' | 'vem' | 'kompis' | 'regel' | 'over'; deck: Card[]; total: number; card: Card | null; turn: string; kungar: number; mugg: number; par: [string, string][]; regler: string[]; master: string | null; tryckt: string[]; votes: Record<string, string>; bust: number }
+interface Ring extends Hets { phase: 'drag' | 'visa' | 'redo' | 'tryck' | 'peka' | 'vem' | 'kompis' | 'regel' | 'bygg' | 'lagt' | 'over'; bygg: boolean; /** Hur snett varje kort på burken ligger, och hur mycket stapeln lutar. Vid 1 välter den. */ stapel: number[]; lut: number; /** När kortet började svaja och hur lång en svängning är. */ at: number; period: number; /** Så många kort rasade nyss. */ fall: number; deck: Card[]; total: number; card: Card | null; turn: string; kungar: number; mugg: number; par: [string, string][]; regler: string[]; master: string | null; tryckt: string[]; votes: Record<string, string>; bust: number }
 function drick(s: Ring, ctx: Ctx, p: string, n: number, why: string) { dr(s, ctx, p, n, why); for (const x of new Set(s.par.filter((q) => q.includes(p)).map((q) => (q[0] === p ? q[1] : q[0])))) dr(s, ctx, x, n, `Dryckesbroder med ${ctx.name(p)}`); }
+/** En svängning tar så här länge på en tom burk. Den blir kortare för varje kort. */
+const PERIOD = 2000;
+/** Var kortet är just nu, -1 till 1. Samma räkning på TV:n och mobilen. */
+export const svaj = (ms: number, period: number) => Math.sin((ms / period) * 2 * Math.PI + 1.2);
 const visa = (s: Ring, ctx: Ctx) => { s.phase = 'visa'; s.spann = false; s.wake = ctx.now + 14000; };
+function lagg(s: Ring, ctx: Ctx, x: number) {
+  s.stapel.push(x); s.lut = s.lut * 1.14 + x * 0.85; s.phase = 'lagt'; const n = s.stapel.length, nm = ctx.name(s.turn);
+  if (Math.abs(s.lut) > 1) { s.fall = n; const k = Math.max(3, Math.round(n / 2)); s.last = `${nm} välte ${n === 1 ? 'kortet' : `${n} kort`}`; ropa(s, 'Den välter!'); drick(s, ctx, s.turn, k, 'Välte stapeln'); s.wake = ctx.now + 4200; return; }
+  const l = Math.abs(s.lut); s.last = Math.abs(x) < 0.08 ? 'Perfekt!' : l > 0.75 ? 'Den lutar farligt!' : l > 0.45 ? 'Den börjar luta' : 'Den ligger still'; if (Math.abs(x) < 0.08 && n > 3) ropa(s, 'Perfekt!'); s.wake = ctx.now + 1700;
+}
 export const ring: Game<Ring> = {
-  id: 'ring', name: 'Eldringen', like: 'Ring of Fire', min: 3, max: 16, cat: 'dryck', akta: true, blurb: 'Dra ett kort ur ringen och gör som det säger. Ingen vill dra fjärde kungen.',
-  rules: ['Man drar ett kort i taget ur ringen. Varje valör har en egen regel som TV:n visar.', ...Object.entries({ Ess: 14, Tvåa: 2, Trea: 3, Fyra: 4, Femma: 5, Sexa: 6, Sjua: 7, Åtta: 8, Nia: 9, Tia: 10, Knekt: 11, Dam: 12, Kung: 13 }).map(([n, r]) => `${n}, ${ELD[r][0]}: ${ELD[r][1]}`), 'Bröt någon mot en regel? Tryck på Regelbrott på mobilen och välj vem.', 'Spelet slutar när den fjärde kungen dras. Den som druckit minst vinner.'],
-  drinkRules: ['Kortet avgör vem som dricker och hur mycket', 'Dryckesbröder dricker alltid tillsammans', 'Fjärde kungen: töm muggen, 12 klunkar'],
-  options: [{ id: 'n', label: 'Kort i ringen', choices: [[20, '20'], [32, '32'], [52, 'Hela leken']], def: 32 }],
+  id: 'ring', name: 'Ring of Fire', min: 3, max: 16, cat: 'dryck', akta: true, blurb: 'Dra ett kort, gör som det säger och balansera det på burken utan att välta.',
+  rules: ['Man drar ett kort i taget ur ringen. Varje valör har en egen regel som TV:n visar.', ...Object.entries({ Ess: 14, Tvåa: 2, Trea: 3, Fyra: 4, Femma: 5, Sexa: 6, Sjua: 7, Åtta: 8, Nia: 9, Tia: 10, Knekt: 11, Dam: 12, Kung: 13 }).map(([n, r]) => `${n}, ${ELD[r][0]}: ${ELD[r][1]}`), 'Sedan lägger du kortet på burken i mitten. Det svajar fram och tillbaka, tryck på Släpp när det är rakt över.', 'Lägger du snett börjar stapeln luta. Den som välter den dricker, och bygget börjar om. Nästa person kan räta upp den genom att lägga åt andra hållet.', 'Bröt någon mot en regel? Tryck på Regelbrott på mobilen och välj vem.', 'Spelet slutar när den fjärde kungen dras. Den som druckit minst vinner.'],
+  drinkRules: ['Kortet avgör vem som dricker och hur mycket', 'Dryckesbröder dricker alltid tillsammans', 'Välter stapeln: drick hälften så många klunkar som kort som låg där, minst 3', 'Fjärde kungen: töm muggen, 12 klunkar'],
+  options: [{ id: 'n', label: 'Kort i ringen', choices: [[20, '20'], [32, '32'], [52, 'Hela leken']], def: 32 }, { id: 'bygg', label: 'Balansera korten på burken', choices: [['ja', 'Ja'], ['nej', 'Nej']], def: 'ja' }],
+  live: { bygg: (s, v) => { s.bygg = v === 'ja'; } },
   init(pids, o, ctx) {
     const all = shuffle(deck52(), ctx.rng), kung = all.filter((c) => rank(c) === 13), n = +o.n, d = all.filter((c) => rank(c) !== 13).slice(0, n - 4); kung.slice(0, 3).forEach((k) => d.splice(Math.floor(ctx.rng() * (d.length + 1)), 0, k));
     // Den fjärde kungen ligger i sista fjärdedelen, så att det aldrig tar slut för tidigt.
     const sist = Math.floor(ctx.rng() * (n / 4)); const k = d.map((c, i) => (rank(c) === 13 ? i : -1)).filter((i) => i >= 0), ut = k.filter((i) => i < sist).map((i) => d[i]), rest = d.filter((c) => !ut.includes(c)); ut.forEach((c) => rest.push(c)); rest.splice(sist, 0, kung[3]);
-    return { ...bas(pids), deck: rest, total: n, phase: 'drag', card: null, turn: pick(pids, ctx.rng), kungar: 0, mugg: 0, par: [], regler: [], master: null, tryckt: [], votes: {}, bust: 0 } as unknown as Ring;
+    return { ...bas(pids), deck: rest, total: n, phase: 'drag', card: null, turn: pick(pids, ctx.rng), kungar: 0, mugg: 0, par: [], regler: [], master: null, tryckt: [], votes: {}, bust: 0, bygg: o.bygg !== 'nej', stapel: [], lut: 0, at: 0, period: PERIOD, fall: 0 } as unknown as Ring;
   },
   view(s, pid) { const { deck, wake, votes, ...pub } = s, ut = s.phase === 'tryck'; return { ...pub, nu: ut, left: deck.length, votes: s.phase === 'visa' ? votes : null, mine: pid ? votes[pid] ?? null : null, done: Object.keys(votes), rule: s.card ? ELD[rank(s.card)] : null }; },
-  snabb: (s) => s.phase === 'redo' || s.phase === 'tryck',
-  waiting: (s) => (s.phase === 'tryck' ? s.pids.filter((p) => !s.tryckt.includes(p)) : s.phase === 'peka' ? s.pids.filter((p) => !(p in s.votes)) : ['drag', 'vem', 'kompis', 'regel'].includes(s.phase) ? [s.turn] : []),
+  snabb: (s) => s.phase === 'redo' || s.phase === 'tryck' || s.phase === 'bygg',
+  waiting: (s) => (s.phase === 'tryck' ? s.pids.filter((p) => !s.tryckt.includes(p)) : s.phase === 'peka' ? s.pids.filter((p) => !(p in s.votes)) : ['drag', 'vem', 'kompis', 'regel', 'bygg'].includes(s.phase) ? [s.turn] : []),
   act(s, pid, a, ctx) {
     if (a.t === 'brott') { must(s.regler.length || s.master, 'Det finns ingen regel än'); must(s.pids.includes(a.p), 'Välj en person'); must(ctx.now - s.bust > 2500, 'Vänta lite'); s.bust = ctx.now; drick(s, ctx, a.p, 1, 'Regelbrott'); ropa(s, `Regelbrott av ${ctx.name(a.p)}!`); return; }
     if (a.t === 'next') { must(s.phase === 'visa'); return this.tick!(s, ctx); } const nm = ctx.name;
     if (a.t === 'tryck') { must(s.phase === 'redo' || s.phase === 'tryck', 'För sent'); must(!s.tryckt.includes(pid), 'Du har redan tryckt'); if (s.phase === 'redo') { s.last = `${nm(pid)} tjuvstartade!`; ropa(s, 'Tjuvstart!'); drick(s, ctx, pid, 3, 'Tjuvstart'); return visa(s, ctx); } s.tryckt.push(pid); if (s.tryckt.length >= s.pids.length - 1) this.tick!(s, ctx); return; }
     if (a.t === 'peka') { must(s.phase === 'peka', 'För sent'); must(!(pid in s.votes) && s.pids.includes(a.p) && a.p !== pid, 'Peka på någon annan'); s.votes[pid] = a.p; if (s.pids.every((p) => p in s.votes)) this.tick!(s, ctx); return; }
     must(pid === s.turn, 'Det är inte din tur');
+    if (a.t === 'slapp') { must(s.phase === 'bygg' && Number.isFinite(a.x) && Math.abs(a.x) <= 1, 'Vänta'); return lagg(s, ctx, a.x); }
     if (a.t === 'vem') { must(s.phase === 'vem' && s.pids.includes(a.p), 'Välj en person'); s.last = `${nm(a.p)} fastnade`; drick(s, ctx, a.p, 2, ELD[rank(s.card!)][0]); return visa(s, ctx); }
     if (a.t === 'kompis') { must(s.phase === 'kompis' && s.pids.includes(a.p) && a.p !== pid, 'Välj någon annan'); if (!s.par.some((q) => q.includes(pid) && q.includes(a.p))) s.par.push([pid, a.p]); s.last = `${nm(pid)} och ${nm(a.p)} dricker tillsammans från och med nu`; return visa(s, ctx); }
     if (a.t === 'regel') { const t = text(a.v, 70); must(s.phase === 'regel' && t, 'Skriv en regel'); s.regler = [...s.regler, t].slice(-4); s.last = t; return visa(s, ctx); }
@@ -153,9 +164,12 @@ export const ring: Game<Ring> = {
     if (s.phase === 'redo') { s.phase = 'tryck'; s.spann = false; ropa(s, 'Tryck!'); s.wake = ctx.now + 6000; return; }
     if (s.phase === 'tryck') { const sen = s.pids.filter((p) => !s.tryckt.includes(p)); s.last = sen.length === 1 ? `${ctx.name(sen[0])} var sist` : `${sen.length} tryckte aldrig`; sen.forEach((p) => drick(s, ctx, p, 3, 'Sist')); return visa(s, ctx); }
     if (s.phase === 'peka') { const n = fromPids(s.pids, (p) => Object.values(s.votes).filter((x) => x === p).length), max = Math.max(...Object.values(n)), top = max ? s.pids.filter((p) => n[p] === max) : []; s.last = top.length ? `${top.map(ctx.name).join(', ').replace(/, ([^,]*)$/, ' och $1')} fick flest fingrar` : 'Ingen pekade'; top.forEach((p) => drick(s, ctx, p, 2, 'Flest pekade')); return visa(s, ctx); }
-    if (s.phase !== 'visa') return; if (s.kungar === 4 || !s.deck.length) { s.phase = 'over'; s.over = minst(s); return; } s.turn = after(s.pids, s.turn); s.phase = 'drag'; s.card = null; s.last = undefined;
+    if (s.phase === 'bygg') return lagg(s, ctx, ctx.rng() * 2 - 1);
+    if (s.phase === 'visa') { if (s.kungar === 4 || !s.deck.length) { s.phase = 'over'; s.over = minst(s); return; } if (s.bygg) { s.phase = 'bygg'; s.last = undefined; s.fall = 0; s.at = ctx.now; s.period = Math.max(800, PERIOD - s.stapel.length * 130); s.wake = ctx.now + 15000; return; } } else if (s.phase !== 'lagt') return;
+    if (s.fall) { s.stapel = []; s.lut = 0; s.fall = 0; }
+    s.turn = after(s.pids, s.turn); s.phase = 'drag'; s.card = null; s.last = undefined;
   },
-  bot(s, pid, ctx) { const o = pick(s.pids.filter((p) => p !== pid), ctx.rng); return s.phase === 'drag' ? { t: 'drag' } : s.phase === 'tryck' ? { t: 'tryck' } : s.phase === 'regel' ? { t: 'regel', v: pick(['Ingen får säga namn', 'Drick med fel hand', 'Inga svordomar', 'Peka inte'], ctx.rng) } : { t: s.phase, p: o }; },
+  bot(s, pid, ctx) { const o = pick(s.pids.filter((p) => p !== pid), ctx.rng); return s.phase === 'drag' ? { t: 'drag' } : s.phase === 'tryck' ? { t: 'tryck' } : s.phase === 'bygg' ? { t: 'slapp', x: Math.max(-1, Math.min(1, -s.lut * 0.6 + (ctx.rng() + ctx.rng() - 1) * [0.9, 0.55, 0.3][(ctx.lv ?? 2) - 1])) } : s.phase === 'regel' ? { t: 'regel', v: pick(['Ingen får säga namn', 'Drick med fel hand', 'Inga svordomar', 'Peka inte'], ctx.rng) } : { t: s.phase, p: o }; },
 };
 
 // ---------- Fuck the dealer ----------

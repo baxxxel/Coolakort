@@ -149,7 +149,7 @@ export function soundFor(id: string, a: any, b: any): string | null {
     case 'lopp': return b.phase === 'goal' && a.phase !== 'goal' ? 'win' : b.flip && changed('flip') ? 'bad' : changed('card', 'shown') && b.card ? 'card' : b.done.length > a.done.length ? 'chip' : null;
     case 'buss': return b.ok.length !== a.ok.length || changed('pi', 'row', 'hand') ? 'card' : b.done.length > a.done.length ? 'chip' : null;
     case 'chauffor': return b.phase !== a.phase ? (b.phase === 'ratt' ? 'good' : b.phase === 'fel' ? 'bad' : b.phase === 'framme' ? 'win' : changed('row') ? 'card' : null) : null;
-    case 'ring': return changed('card') && b.card ? 'card' : b.tryckt.length > a.tryckt.length || b.done.length > a.done.length ? 'chip' : null;
+    case 'ring': if (b.phase !== a.phase && b.phase === 'lagt') return b.fall ? 'boom' : 'drop'; return changed('card') && b.card ? 'card' : b.tryckt.length > a.tryckt.length || b.done.length > a.done.length ? 'chip' : null;
     case 'given': return changed('kort') ? 'card' : b.phase === 'g2' && a.phase !== 'g2' ? 'bad' : null;
     case 'logn': return b.phase === 'sag' && a.phase !== 'sag' ? 'tarning' : b.kedja.length > a.kedja.length ? 'chip' : null;
     case 'sanning': return b.done.length > a.done.length ? 'chip' : null;

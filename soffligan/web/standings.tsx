@@ -8,6 +8,7 @@ function rows(id: string, v: any): { low?: boolean; unit: string; of: (p: string
   switch (id) {
     case 'vaglangd': return v.teams ? { unit: 'p', of: (p) => v.teamScores[v.teams[0].includes(p) ? 0 : 1], sub: (p) => `Lag ${v.teams[0].includes(p) ? 1 : 2}` } : { unit: 'p', of: (p) => v.scores[p] };
     case 'plump': return { unit: 'p', of: (p) => v.scores[p], sub: (p) => (p in v.bids ? `${v.taken[p]} av ${v.bids[p]} stick` : '') };
+    case 'sjuan': return { low: true, unit: 'p', of: (p) => v.scores[p], sub: (p) => `${v.counts[p]} kort` };
     case 'sista': return { unit: 'p', of: (p) => v.scores[p], sub: (p) => `${v.counts[p]} kort` };
     case 'faser': return { low: true, unit: 'p', of: (p) => v.scores[p], sub: (p) => `Fas ${v.goal[p].no}, ${v.counts[p]} kort` };
     case 'sjon': return { unit: 'fyrtal', of: (p) => v.quads[p].length, sub: (p) => `${v.counts[p]} kort` };

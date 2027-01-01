@@ -78,3 +78,22 @@ export function JuliaBoard({ v, room }: BoardProps) {
     </>
   );
 }
+
+// ---------- Sjuan ----------
+export function SjuanPhone({ v, room, me, send, myTurn }: PhoneProps) {
+  const nyckel = `${v.phase}${v.turn}${v.counts[me]}`, [x, setX] = useState<{ k: string; c: string | null }>({ k: '', c: null }), sel = x.k === nyckel ? x.c : null, setSel = (c: string | null) => setX({ k: nyckel, c }), nm = (p: string) => P(room, p).name;
+  if (v.phase === 'roundEnd') return <><h2 class="title">{v.last}</h2><Scores room={room} title={`Runda ${v.round} av ${v.rounds}, lägst leder`} rows={[...v.pids].sort((a: string, b: string) => v.scores[a] - v.scores[b]).map((pid: string) => ({ pid, txt: `${v.scores[pid]} p`, sub: v.gained[pid] ? `+${v.gained[pid]}` : 'Först ut', hot: !v.gained[pid] }))} /><Next send={send} label="Nästa runda" /></>;
+  const ska = v.phase === 'skicka' && v.ger.includes(me) && !v.done.includes(me), lagg = v.phase === 'play' && myTurn;
+  return (
+    <>
+      <div class="jround"><h2>{ska ? `Skicka ett kort till ${nm(v.turn)}` : lagg ? 'Din tur' : v.phase === 'pass' ? `${v.turn === me ? 'Du' : nm(v.turn)} måste passa` : v.phase === 'skicka' ? (v.turn === me ? 'Du får kort' : `${nm(v.turn)} får kort`) : `${nm(v.turn)} spelar`}</h2><p>{ska ? 'Välj något som är svårt att bli av med' : v.fick ? `Du fick ${v.fick.map(cardName).join(' och ')}` : lagg ? 'De upplysta korten går att lägga' : v.last ?? `Runda ${v.round} av ${v.rounds}`}</p></div>
+      <Sju v={v} />
+      <Hand id={room.code + room.game!.key + v.round} kind="julia" cards={v.hand as string[]} keyOf={(c) => c} modes={[FARG, VALOR]} render={(c, fan) => { const ok = ska || v.legal.includes(c); return <Card c={c} on={sel === c} can={lagg && ok} dim={lagg && !ok} onClick={ok ? () => (sel === c && !fan ? send({ t: ska ? 'skicka' : 'play', c }) : setSel(sel === c ? null : c)) : undefined} />; }} />
+      {(ska || lagg) && <Actions><Btn kind="main" disabled={!sel} onClick={() => sel && send({ t: ska ? 'skicka' : 'play', c: sel })}>{sel ? `${ska ? 'Skicka' : 'Lägg'} ${cardName(sel)}` : 'Välj ett kort'}</Btn></Actions>}
+    </>
+  );
+}
+export function SjuanBoard({ v, room }: BoardProps) {
+  const nm = (p: string) => P(room, p).name;
+  return <div class="jsju"><div><Sju v={v} /></div><div class="jside"><Scores room={room} title={`Runda ${v.round} av ${v.rounds}`} rows={v.pids.map((pid: string) => ({ pid, txt: `${v.counts[pid]} kort`, sub: v.rounds > 1 ? `${v.scores[pid]} p` : '', hot: pid === v.turn }))} /><Say>{v.phase === 'pass' ? `${nm(v.turn)} kan inte lägga` : v.phase === 'skicka' ? (v.ger.length > 1 ? `Alla skickar ett kort till ${nm(v.turn)}` : `${nm(v.ger[0])} väljer ett kort till ${nm(v.turn)}`) : v.last ?? ''}</Say></div></div>;
+}
