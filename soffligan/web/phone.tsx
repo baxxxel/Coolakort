@@ -2,6 +2,7 @@ import type { Opt } from '../src/types';
 import '@fontsource/shrikhand/latin-400.css';
 import '@fontsource-variable/familjen-grotesk';
 import './style.css';
+import { Hetsa } from './games/dryck';
 import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COLORS, BOT_LV, LEVELS, MUSIC, View } from '../src/core';
@@ -68,6 +69,7 @@ function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
   useEffect(() => { const f = (e: Event) => { const b = (e.target as Element).closest?.('button'); last.current?.classList.remove('tryckt'); last.current = b as HTMLElement | null; b?.classList.add('tryckt'); }; document.addEventListener('click', f); return () => document.removeEventListener('click', f); }, []);
   useEffect(() => { if (busy) return; const t = setTimeout(() => last.current?.classList.remove('tryckt'), 120); return () => clearTimeout(t); }, [busy, room]);
   const me = room?.you ?? '', g = room?.game, myTurn = !!g?.waiting.includes(me);
+  const dryck = !!g && byId[g.id].cat === 'dryck'; useEffect(() => { document.documentElement.classList.toggle('hets', dryck); return () => document.documentElement.classList.remove('hets'); }, [dryck]);
   const [stand, setStand] = useState(false);
   useEffect(() => { if (myTurn) navigator.vibrate?.(60); }, [myTurn, g?.key]);
   // Håll skärmen tänd under spelet.
@@ -88,7 +90,7 @@ function InRoom({ code, exit }: { code: string; exit: (m: string) => void }) {
       <main class={cx('game', g && 'g-' + g.id)}>{g ? <Playing room={room} me={me} send={send} host={host} myTurn={myTurn} /> : <Lobby room={room} send={send} host={host} starting={starting} />}</main>
       {stand && <Standings room={room} close={() => setStand(false)} />}
       {menu && <Menu room={room} me={me} host={host} send={send} close={() => setMenu(false)} />}
-      <Drinks room={room} me={me} send={send} />
+      <Drinks room={room} me={me} send={send} dold={dryck && ['redo', 'tryck'].includes(g!.v.phase)} />
       {slow && !toast && status === 'open' && <div class="toast vantar" role="status">Skickar</div>}
       {toast && <div class="toast" role="alert">{toast}</div>}
     </>
@@ -108,7 +110,7 @@ function Playing({ room, me, send, host, myTurn }: { room: View; me: string; sen
   const mates = v.teams?.find((t: string[]) => t.includes(me)), now = g.waiting.filter((p) => mates?.includes(p));
   const note = mates && <div class="mates"><b>Lag {P(room, mates[0]).name}</b><span>{myTurn ? 'Du spelar för laget nu' : now.length === 1 ? `${P(room, now[0]).name} spelar för laget, hjälp till` : `Med ${mates.filter((p: string) => p !== me).map((p: string) => P(room, p).name).join(', ') || 'bara dig'}`}</span></div>;
   if (mates && v.phase === 'place' && !myTurn && !v.ready[v.side]) return <>{note}<Say big>{P(room, now[0]).name} gömmer lagets skepp</Say></>;
-  return <>{note}<Phone key={g.key} v={v} room={sides(room)} me={v.side ?? me} myTurn={myTurn} send={(a) => send({ t: 'g', a })} /></>;
+  return <>{note}<Phone key={g.key} v={v} room={sides(room)} me={v.side ?? me} myTurn={myTurn} send={(a) => send({ t: 'g', a })} />{byId[g.id].cat === 'dryck' && !myTurn && !['redo', 'tryck'].includes(v.phase) && <Hetsa send={send} />}</>;
 }
 
 const DrinkSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => (
@@ -157,7 +159,7 @@ const Control = ({ room, send, host }: { room: View; send: (m: any) => void; hos
   </div>
 );
 
-const CATS: ['fest' | 'kort' | 'brade', string][] = [['fest', 'Fest och ord'], ['kort', 'Kortspel'], ['brade', 'Brädspel']];
+const CATS: ['dryck' | 'fest' | 'kort' | 'brade', string][] = [['dryck', 'Dricklekar'], ['fest', 'Fest och ord'], ['kort', 'Kortspel'], ['brade', 'Brädspel']];
 /** Regler med bilder från TV:n och mobilen. Går att öppna när som helst. */
 const Rules = ({ g, drink, close }: { g: (typeof GAMES)[number]; drink: boolean; close: () => void }) => (
   <div class="sheet regler" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) close(); }}>
@@ -166,7 +168,7 @@ const Rules = ({ g, drink, close }: { g: (typeof GAMES)[number]; drink: boolean;
       {g.like && <Say>Påminner om {g.like}.</Say>}<Say>{g.blurb} {g.min === g.max ? `${g.min}` : `${g.min}–${g.max}`} spelare{g.people ? ', utan bottar' : ''}.</Say>
       <div class="bilder"><figure><img src={`/spela/bilder/${g.id}-tv.webp`} width="640" height="360" alt={`${g.name} på TV:n`} loading="lazy" /><figcaption>På TV:n</figcaption></figure><figure><img src={`/spela/bilder/${g.id}-mobil.webp`} width="300" height="610" alt={`${g.name} på mobilen`} loading="lazy" /><figcaption>På mobilen</figcaption></figure></div>
       <ol>{g.rules.map((r) => <li key={r}>{r}</li>)}</ol>
-      {drink && <><b>Dricklek</b><ul>{g.drinkRules.map((r) => <li key={r}>{r}</li>)}</ul></>}
+      {(drink || g.cat === 'dryck') && <><b>{g.cat === 'dryck' ? 'Klunkar' : 'Dricklek'}</b><ul>{g.drinkRules.map((r) => <li key={r}>{r}</li>)}</ul></>}
     </div>
   </div>
 );
@@ -187,8 +189,8 @@ function Lobby({ room, send, host, starting }: { room: View; send: (m: any) => v
       {host && <Control room={room} send={send} host={host} />}
       {host && <BotSwitch room={room} send={send} />}
       {host && <SoundBox room={room} send={send} />}
-      {host && <DrinkSwitch room={room} send={send} />}
-      {room.drink.on && <label class="check"><input type="checkbox" checked={me.dry} onChange={(e) => send({ t: 'dry', on: (e.target as HTMLInputElement).checked })} />Jag kör alkoholfritt och får utmaningar i stället</label>}
+      {g.cat === 'dryck' ? <div class="drinkbox on"><Say>I dricklekar räknas klunkarna alltid. Siffran på skärmen är precis det man dricker.</Say></div> : host && <DrinkSwitch room={room} send={send} />}
+      {(room.drink.on || g.cat === 'dryck') && <label class="check"><input type="checkbox" checked={me.dry} onChange={(e) => send({ t: 'dry', on: (e.target as HTMLInputElement).checked })} />Jag kör alkoholfritt och får utmaningar i stället</label>}
       {g.people && here.some((p) => p.bot) && <Say>Bottar kan inte vara med i det här spelet.</Say>}
       {host && <Actions><Btn kind="main" disabled={few || starting} onClick={() => send({ t: 'start' })}>{starting ? 'Startar' : few ? `Kräver minst ${g.min} spelare` : `Starta ${g.name}`}</Btn></Actions>}
     </>
@@ -236,7 +238,7 @@ function Menu({ room, me, host, send, close }: { room: View; me: string; host: b
   );
 }
 
-function Drinks({ room, me, send }: { room: View; me: string; send: (m: any) => void }) {
+function Drinks({ room, me, send, dold }: { room: View; me: string; send: (m: any) => void; dold: boolean }) {
   const seen = useRef<number | null>(null), [q, setQ] = useState<View['feed']>([]);
   const top = room.feed.length ? room.feed[room.feed.length - 1].id : 0;
   useEffect(() => {
@@ -244,9 +246,11 @@ function Drinks({ room, me, send }: { room: View; me: string; send: (m: any) => 
     seen.current = Math.max(seen.current ?? 0, top);
   }, [top]);
   useEffect(() => { if (!room.drink.on) setQ([]); }, [room.drink.on]);
+  // När det gäller att trycka först får inget ligga i vägen.
+  if (dold) return null;
   if (q.length) {
-    const sips = q.filter((f) => f.kind === 'drink'), n = sips.reduce((a, f) => a + f.n, 0), dare = q.find((f) => f.kind === 'dare');
-    return <div class="sheet drink"><div class="inner"><h2>{n ? `Drick ${plural(n, 'klunk', 'klunkar')}` : dare!.text}</h2><Say>{[...new Set(q.map((f) => (f.from ? `Från ${P(room, f.from).name}` : f.reason)))].join('. ')}</Say><Btn kind="main" onClick={() => setQ([])}>{n ? 'Skål!' : 'Klart'}</Btn></div></div>;
+    const sips = q.filter((f) => f.kind === 'drink'), n = sips.reduce((a, f) => a + f.n, 0), dare = q.find((f) => f.kind === 'dare'), glas = q.some((f) => f.kind === 'glas');
+    return <div class="sheet drink"><div class="inner"><h2>{glas ? 'Töm glaset!' : n ? `Drick ${plural(n, 'klunk', 'klunkar')}` : dare!.text}</h2><Say>{[...new Set(q.map((f) => (f.from ? `Från ${P(room, f.from).name}` : f.reason)))].join('. ')}</Say><Btn kind="main" onClick={() => setQ([])}>{n || glas ? 'Skål!' : 'Klart'}</Btn></div></div>;
   }
   const g = room.gives[0];
   if (!g) return null;

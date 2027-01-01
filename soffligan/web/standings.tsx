@@ -17,6 +17,8 @@ function rows(id: string, v: any): { low?: boolean; unit: string; of: (p: string
     case 'poker': return { unit: 'marker', of: (p) => v.stacks[p] };
     case 'blackjack': return { unit: 'marker', of: (p) => v.stacks[p] - v.loans[p], sub: (p) => (v.loans[p] ? `Lånat ${v.loans[p]}` : '') };
     case 'aldrig': case 'hast': case 'siffran': case 'avoss': case 'nalen': case 'rapp': case 'bedrag': case 'spyfall': case 'buzz': return { unit: 'p', of: (p) => v.scores[p] };
+    case 'lopp': return { unit: 'p', of: (p) => v.scores[p] };
+    case 'buss': case 'chauffor': case 'ring': case 'given': case 'logn': case 'sanning': return { low: true, unit: 'klunkar', of: (p) => v.sips[p] };
     case 'golf': return { low: true, unit: 'slag', of: (p) => v.total[p] + (v.phase === 'play' ? v.balls[p].n : 0) };
     case 'potatis': return { low: true, unit: 'smällar', of: (p) => v.booms[p] };
     case 'tid': return { unit: 'kort', of: (p) => v.counts[p] };

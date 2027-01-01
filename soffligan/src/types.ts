@@ -6,6 +6,8 @@ export interface Ctx {
   name(pid: string): string;
   /** Spelaren ska dricka. Ignoreras när dryckesläget är av. */
   drink(pid: string, n: number, reason: string): void;
+  /** Spelaren ska dricka upp det som är kvar i glaset. Räknas som fem klunkar. */
+  tom?(pid: string, reason: string): void;
   /** Spelaren får dela ut klunkar. */
   give(pid: string, n: number, reason: string): void;
   /** Botens nivå: 1 lätt, 2 vanlig, 3 svår. */
@@ -50,7 +52,7 @@ export interface Game<S extends Base = any> {
   /** Känt spel som spelsättet påminner om. */
   like?: string;
   /** Var spelet hör hemma i spellistan. */
-  cat?: 'kort' | 'fest' | 'brade';
+  cat?: 'kort' | 'fest' | 'brade' | 'dryck';
   /** Bara för människor, bottar får inte plats. */
   people?: boolean;
   rules: string[];

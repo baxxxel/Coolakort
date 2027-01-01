@@ -22,7 +22,7 @@ function starta(s: S, ctx: any) {
   s.wake = s.at + (s.path.length - 1) * STEG + 500;
 }
 export const hast: Game<S> = {
-  id: 'hast', name: 'Hästkapplöpning', min: 1, max: 16, cat: 'fest', blurb: 'Satsa klunkar på en häst och heja fram den på TV:n.',
+  id: 'hast', name: 'Galoppbanan', min: 1, max: 16, cat: 'dryck', blurb: 'Sex hästar med odds. Satsa klunkar och se loppet på TV:n.',
   rules: ['Sex hästar ställer upp i varje lopp. Alla satsar på en häst på mobilen, 1 till 5 klunkar.', 'Oddset visar hur mycket du vinner. En favorit har lågt odds, en skräll har högt.', 'När alla satsat går loppet på TV:n.', 'Vinner din häst får du insatsen gånger oddset i poäng. Annars förlorar du insatsen.', 'Mest poäng efter sista loppet vinner.'],
   drinkRules: ['Din häst vann: dela ut det du satsade', 'Din häst förlorade: drick det du satsade', 'Satsade inte i tid: 1 klunk'],
   options: [{ id: 'rounds', label: 'Antal lopp', choices: [[3, '3'], [5, '5'], [8, '8'], [12, '12']], def: 5 }], live: { rounds: (s, v) => { s.rounds = Math.max(v, s.round); } },

@@ -7,6 +7,7 @@ import { maffia } from './maffia';
 import { siffran } from './siffran';
 import { tidslinjen } from './tidslinjen';
 import { aldrig } from './aldrig';
+import { buss, chauffor, given, logn, lopp, ring, sanning } from './dryck';
 import { golf } from './golf';
 import { hast } from './hast';
 import { potatis } from './potatis';
@@ -34,5 +35,5 @@ import { trappan } from './trappan';
 import { vaglangd } from './vaglangd';
 import { vem } from './vem';
 
-export const GAMES: Game[] = [vaglangd, rapp, klotter, bedrag, spyfall, flock, siffran, avoss, aldrig, potatis, hast, golf, tidslinjen, maffia, nalen, buzz, plump, julia, sista, faser, sjon, trappan, femhundra, gin, bluff, flip, burken, kvarter, poker, blackjack, tarta, lag(fyra), lag(skepp), lag(vem)];
+export const GAMES: Game[] = [vaglangd, rapp, klotter, bedrag, spyfall, flock, siffran, avoss, potatis, golf, tidslinjen, maffia, nalen, buzz, plump, julia, sista, faser, sjon, trappan, femhundra, gin, bluff, flip, burken, kvarter, poker, blackjack, tarta, lag(fyra), lag(skepp), lag(vem), lopp, buss, chauffor, ring, given, logn, sanning, aldrig, hast];
 export const byId: Record<string, Game> = Object.fromEntries(GAMES.map((g) => [g.id, g]));
