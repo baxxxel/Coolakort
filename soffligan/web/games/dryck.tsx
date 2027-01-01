@@ -76,7 +76,7 @@ export function ChauffBoard({ v, room }: BoardProps) {
   return <div class="chb"><div class="chrad"><div class="gp"><Dot p={P(room, v.driver)} size={92} /><b>{dn}</b><span>Chaufför</span></div><div class="chkort">{v.row.map((c: string, i: number) => <div key={i} class={cx(i === v.at && v.spann && 'skaka')}><K key={c + v.tries} c={c} w={136} cls={cx(c !== '?' && 'vand', i === v.at && !klar && 'nu')} /><em>{plural(i + 1, 'klunk', 'klunkar')}</em></div>)}</div><div class="gp"><Dot p={P(room, v.rider)} size={92} /><b>{rn}</b><span>Passagerare</span></div></div><h1 class={cx(t.length > 26 && 'lang')}>{t}</h1><Say big>{v.phase === 'vand' ? `${dn} vänder kortet` : klar ? `${rn} drack ${plural(v.trav, 'klunk', 'klunkar')} på resan` : `Försök ${v.tries}${v.max ? ` av ${v.max}` : ''}, ${plural(v.trav, 'klunk', 'klunkar')} hittills`}</Say><Sips v={v} room={room} hot={v.rider} /></div>;
 }
 
-// ---------- Eldringen ----------
+// ---------- Ring of Fire ----------
 export function RingPhone({ v, room, me, send, myTurn }: PhoneProps) {
   const laget = useRef(0);
   const nyckel = `${v.phase}${v.left}`, [sel, setSel] = useVal<string | null>(nyckel, null), [t, setT] = useVal(nyckel, ''), [brott, setBrott] = useVal(nyckel, false), tur = v.turn === me, nm = P(room, v.turn).name;
