@@ -8,6 +8,7 @@ import type { View } from '../src/core';
 import { byId } from '../src/games';
 import { Speaker, soundFor } from './audio';
 import { UI } from './games';
+import { Het } from './games/dryck';
 import { clock, connected, newRoomCode, store, useRoom } from './net';
 import { Dot, P, Say, Scores, cx, plural, sides } from './ui';
 
@@ -64,12 +65,21 @@ function Screen({ code, gone }: { code: string; gone: () => void }) {
   useEffect(() => { const p = prev.current; if (g && p && p.key === g.key) { const n = soundFor(g.id, p.v, g.v); if (n) speaker.fx(n); } prev.current = g; }, [g?.v]);
   const turn = g?.waiting.length === 1 ? g.waiting[0] : '';
   useEffect(() => { if (turn) speaker.fx('turn', 0.6); }, [turn, g?.key]);
+  // Dricklekarna har en egen, hetare scen med snabbare musik, hjärtslag och trumvirvel.
+  const dryck = !!g && byId[g.id].cat === 'dryck', heat = dryck ? g!.v.heat ?? 0.3 : 0, spann = dryck && !!g!.v.spann, pulsar = dryck && !over && (spann || heat > 0.75);
+  useEffect(() => { document.documentElement.classList.toggle('hets', dryck); return () => document.documentElement.classList.remove('hets'); }, [dryck]);
+  useEffect(() => { speaker.fart = dryck ? 1.08 + Math.round(heat * 4) * 0.04 : 1; }, [dryck, heat]);
+  useEffect(() => { if (!pulsar) return; const i = setInterval(() => speaker.fx('puls'), spann ? 520 : 760); return () => clearInterval(i); }, [pulsar, spann]);
+  useEffect(() => { if (spann && g!.id !== 'lopp') speaker.fx('trumma'); }, [spann]);
+  const rid = dryck ? g!.v.rop?.id : 0, hid = dryck ? room?.heja?.n ?? 0 : 0; useEffect(() => { if (rid) speaker.fx('tuta'); }, [rid]); useEffect(() => { if (hid) speaker.fx('heja', 0.3); }, [hid]);
+  const het = g?.id === 'potatis' && g.v.phase === 'play'; useEffect(() => { if (!het) return; const i = setInterval(() => speaker.fx('tick'), 620); return () => clearInterval(i); }, [het]);
   if (!room) return <div class="center"><h1 class="logo">Soffligan</h1><Say big>Ansluter</Say></div>;
   const url = `${location.origin}/spela/?k=${code}`;
   if (!g) return <><Lobby room={room} url={url} />{status !== 'open' && <div class="lost">Ansluter igen</div>}<Drinks room={room} /></>;
   const { Board } = UI[g.id], names = g.waiting.map((p) => P(room, p).name);
   return (
     <>
+      {dryck && <Het key={g.key} v={g.v} room={room} />}
       <div class="top"><h2>{byId[g.id].name}</h2><p>{over ? '' : names.length === 1 ? `Väntar på ${names[0]}` : names.length && names.length <= 4 ? `Väntar på ${names.slice(0, -1).join(', ')} och ${names[names.length - 1]}` : names.length ? `Väntar på ${names.length} spelare` : ''}</p>{room.drink.on && <span class="pill">Dricklek</span>}<div class="mini"><span>Gå med<b>{code}</b></span><Qr url={url} /></div></div>
       <div class={cx('area', 'b-' + g.id)}>{over && result ? <Result room={room} /> : <Board v={g.v} room={sides(room)} />}</div>
       {status !== 'open' && <div class="lost">Ansluter igen</div>}
@@ -104,11 +114,13 @@ function crowd(fs: View['feed']) {
   return [...m.values()].filter((c) => c.ids.length > 3);
 }
 function Drinks({ room }: { room: View }) {
+  // I dricklekarna går det undan, då får gamla klunkar lämna plats för nya.
+  const het = !!room.game && byId[room.game.id].cat === 'dryck';
   const seen = useRef<number | null>(null), [q, setQ] = useState<View['feed'][]>([]);
   const top = room.feed.length ? room.feed[room.feed.length - 1].id : 0;
-  useEffect(() => { if (seen.current !== null) { const n = room.feed.filter((f) => f.id > seen.current!); if (n.length) setQ((x) => [...x, n].slice(-4)); } seen.current = Math.max(seen.current ?? 0, top); }, [top]);
-  useEffect(() => { if (!q.length) return; speaker.fx('skal'); const t = setTimeout(() => setQ((x) => x.slice(1)), q[0].some((f) => f.kind === 'dare' || f.kind === 'water') ? 6000 : 3800); return () => clearTimeout(t); }, [q[0]]);
+  useEffect(() => { if (seen.current !== null) { const n = room.feed.filter((f) => f.id > seen.current!); if (n.length) setQ((x) => [...x, n].slice(het ? -2 : -4)); } seen.current = Math.max(seen.current ?? 0, top); }, [top]);
+  useEffect(() => { if (!q.length) return; speaker.fx('skal'); const t = setTimeout(() => setQ((x) => x.slice(1)), q[0].some((f) => f.kind === 'dare' || f.kind === 'water') ? 6000 : het ? (q.length > 1 ? 1100 : 3200) : 3800); return () => clearTimeout(t); }, [q[0], het && q.length > 1]);
   if (!q.length || !room.drink.on) return null;
-  return <div class="drinks" key={q[0][0].id}>{crowd(q[0]).map((c) => <div key={c.id} class="water"><b>{c.who.length} personer dricker {c.n}</b><span>{c.who.map((p) => P(room, p).name).join(', ')}. {c.reason}</span></div>)}{q[0].filter((f) => !crowd(q[0]).some((c) => c.ids.includes(f.id))).slice(0, 6).map((f) => f.kind === 'water' ? <div key={f.id} class="water"><b>Vattenpaus!</b><span>Alla tar ett glas vatten</span></div> : <div key={f.id}><Dot p={P(room, f.pid!)} size={44} /><b>{P(room, f.pid!).name} {f.kind === 'drink' ? `dricker ${f.n}` : 'får en utmaning'}</b><span>{f.kind === 'dare' ? f.text : f.from ? `Från ${P(room, f.from).name}` : f.reason}</span></div>)}</div>;
+  return <div class="drinks" key={q[0][0].id}>{crowd(q[0]).map((c) => <div key={c.id} class="water"><b>{c.who.length} personer dricker {c.n}</b><span>{c.who.map((p) => P(room, p).name).join(', ')}. {c.reason}</span></div>)}{q[0].filter((f) => !crowd(q[0]).some((c) => c.ids.includes(f.id))).slice(0, 6).map((f) => f.kind === 'water' ? <div key={f.id} class="water"><b>Vattenpaus!</b><span>Alla tar ett glas vatten</span></div> : <div key={f.id}><Dot p={P(room, f.pid!)} size={44} /><b>{P(room, f.pid!).name} {f.kind === 'drink' ? `dricker ${f.n}` : f.kind === 'glas' ? 'tömmer glaset!' : 'får en utmaning'}</b><span>{f.kind === 'dare' ? f.text : f.from ? `Från ${P(room, f.from).name}` : f.reason}</span></div>)}</div>;
 }
 render(<App />, document.getElementById('app')!);

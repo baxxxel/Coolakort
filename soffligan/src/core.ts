@@ -13,7 +13,7 @@ export const LEVELS = {
   calm: { name: 'Lugnt', hint: 'Hälften så många klunkar', scale: 0.5 },
   normal: { name: 'Vanligt', hint: 'Alla klunkar räknas', scale: 1 },
 };
-export const MUSIC: [string, string][] = [['off', 'Av'], ['soffa', 'Soffjazz'], ['disco', 'Disco'], ['arkad', 'Arkad'], ['lofi', 'Lofi'], ['spanning', 'Spänning']];
+export const MUSIC: [string, string][] = [['off', 'Av'], ['soffa', 'Soffjazz'], ['disco', 'Disco'], ['arkad', 'Arkad'], ['lofi', 'Lofi'], ['spanning', 'Spänning'], ['hets', 'Hets']];
 export const BOT_LV: [Lv, string][] = [[1, 'Lätt'], [2, 'Vanlig'], [3, 'Svår']];
 const WATER_EVERY = 30 * 60_000, MAX_PLAYERS = 16;
 
@@ -24,14 +24,16 @@ export interface Player {
   /** Senaste numrerade tryck som servern tagit emot. */
   seq?: number; dry?: boolean; sips: number;
 }
-export interface Feed { id: number; pid: string | null; kind: 'drink' | 'dare' | 'water'; n: number; reason: string; text?: string; from?: string }
+export interface Feed { id: number; pid: string | null; kind: 'drink' | 'dare' | 'water' | 'glas'; n: number; reason: string; text?: string; from?: string }
 export interface RoomState {
   code: string; players: Player[]; nid: number;
   /** Den som ensam får välja spel och ändra regler. null: alla får. */
   host: string | null;
   game: { id: string; s: Base; key: number } | null;
   sel: string; opts: Record<string, Record<string, any>>; seats: string[] | null;
-  drink: { on: boolean; level: keyof typeof LEVELS; water: number };
+  drink: { on: boolean; level: keyof typeof LEVELS; water: number; auto?: boolean };
+  /** Hejarop från mobilerna i dricklekarna. Räknaren gör att TV:n ser när det kommer ett nytt. */
+  heja?: { n: number; pid: string; at: number };
   sound: { fx: boolean; music: string; vol: number; mute?: boolean; test?: { id: number; what: string; until: number } };
   feed: Feed[]; gives: { id: number; pid: string; n: number; reason: string }[];
   played: Record<string, number>; lastWinners: string[]; trophies: Record<string, number>;
@@ -61,21 +63,23 @@ export class Room {
       mark: (k, id) => { const s = (this.r.seen ??= {}); s[k] = [...(s[k] ?? []).filter((x) => x !== id), id].slice(-500); },
       name: (p) => this.player(p)?.name ?? 'Någon',
       drink: (p, n, reason) => this.sip(p, n, reason, now),
+      tom: (p, reason) => { const x = this.player(p); if (!this.r.drink.on || !x || x.bot || x.auto || x.gone) return; if (!x.dry) x.sips += 5; this.r.feed = [...this.r.feed, { id: this.id(), pid: p, kind: 'glas' as const, n: 0, reason }].slice(-14); },
       give: (p, n, reason) => {
         const pl = this.player(p);
         if (!this.r.drink.on || !pl || pl.bot || pl.auto || n < 1) return;
         if (!this.takers(p).length) return;
-        this.r.gives.push({ id: this.id(), pid: p, n: Math.max(1, Math.round(n * LEVELS[this.r.drink.level].scale)), reason });
+        this.r.gives.push({ id: this.id(), pid: p, n: Math.max(1, Math.round(n * this.skala())), reason });
       },
     };
   }
+  /** I rena dricklekar är siffran på skärmen alltid det man dricker. Annars kan rummet välja hälften. */
+  private skala = () => (this.r.game && byId[this.r.game.id].cat === 'dryck' ? 1 : LEVELS[this.r.drink.level].scale);
   private takers = (from: string) => this.r.players.filter((p) => p.id !== from && !p.bot && !p.gone);
 
   private sip(pid: string, n: number, reason: string, now: number, from?: string) {
     const { drink, feed } = this.r, p = this.player(pid);
     if (!drink.on || !p || p.bot || p.auto || p.gone || n < 1) return;
-    const lv = LEVELS[drink.level];
-    n = from ? n : Math.max(1, Math.round(n * lv.scale));
+    n = from ? n : Math.max(1, Math.round(n * this.skala()));
     const push = (f: Omit<Feed, 'id'>) => { feed.push({ id: this.id(), ...f }); this.r.feed = feed.slice(-14); };
     if (p.dry) push({ pid, kind: 'dare', n: 0, reason, text: pick(DARES, this.rng), from });
     else { p.sips += n; push({ pid, kind: 'drink', n, reason, from }); }
@@ -151,7 +155,7 @@ export class Room {
       case 'end': host(); this.endGame(); return;
       case 'drink':
         host();
-        if (typeof m.on === 'boolean') { if (m.on && !r.drink.on) r.drink.water = now + WATER_EVERY; r.drink.on = m.on; if (!m.on) r.gives = []; }
+        if (typeof m.on === 'boolean') { if (m.on && !r.drink.on) r.drink.water = now + WATER_EVERY; r.drink.on = m.on; r.drink.auto = undefined; if (!m.on) r.gives = []; }
         if (m.level in LEVELS) r.drink.level = m.level;
         return;
       case 'sound':
@@ -169,6 +173,7 @@ export class Room {
         this.sip(m.to, g.n, g.reason, now, pid); return;
       }
       case 'skipGive': r.gives = r.gives.filter((x) => !(x.id === m.id && x.pid === pid)); return;
+      case 'heja': if (r.game && byId[r.game.id].cat === 'dryck' && now - (r.heja?.at ?? 0) > 250) r.heja = { n: (r.heja?.n ?? 0) + 1, pid: pid!, at: now }; return;
       case 'dry': me.dry = !!m.on; return;
       case 'me': {
         const n = clean(m.name); if (n) me.name = this.unique(n, pid);
@@ -228,12 +233,15 @@ export class Room {
   private start(now: number) {
     const r = this.r, g = byId[r.sel], pids = this.seats();
     must(pids.length >= g.min, `${g.name} kräver minst ${g.min} spelare`);
+    // I en ren dricklek räknas klunkarna alltid. Efteråt gäller det vanliga valet igen.
+    if (g.cat === 'dryck' && !r.drink.on) { r.drink.on = true; r.drink.auto = true; r.drink.water = now + WATER_EVERY; }
     r.game = { id: g.id, s: g.init(pids, this.options(g.id), this.ctx(now)), key: this.id() };
     pids.forEach((p) => (r.played[p] = (r.played[p] ?? 0) + 1));
     r.gives = []; r.seats = null; r.botAt = undefined;
     this.plan(now);
   }
   private endGame() {
+    if (this.r.drink.auto) { this.r.drink.on = false; this.r.drink.auto = undefined; this.r.gives = []; }
     this.r.game = null; this.r.botAt = undefined;
     this.r.players = this.r.players.filter((p) => !p.gone);
     if (this.r.seats) this.r.seats = this.r.seats.filter((p) => this.player(p));
@@ -289,6 +297,7 @@ export class Room {
       })),
       sel: r.sel, opts: this.options(r.sel), seats: this.seats(),
       bots: r.bots, botLv: r.botLv ?? 2, sound: r.sound ?? { fx: true, music: 'off', vol: 2 }, drink: { on: r.drink.on, level: r.drink.level },
+      heja: r.heja ? { n: r.heja.n, pid: r.heja.pid } : null,
       feed: r.feed, gives: r.gives.filter((x) => pid === null || x.pid === pid),
       game: g ? { id: g.id, key: g.key, v: byId[g.id].view(g.s, pid), waiting: g.s.over ? [] : byId[g.id].waiting(g.s).filter((p) => p === pid || !byId[g.id].hush?.(g.s)) } : null,
     };
