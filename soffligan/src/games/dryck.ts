@@ -15,7 +15,7 @@ export const valor = (r: number) => KN[r] ?? String(r);
 interface Lopp extends Hets { phase: 'bet' | 'race' | 'goal' | 'over'; L: number; deck: Card[]; disc: Card[]; side: Card[]; shown: number; pos: Record<string, number>; card: Card | null; flip: Card | null; bets: Record<string, { s: string; n: number }>; round: number; rounds: number; x: number; scores: Record<string, number>; gained: Record<string, number>; ends: number; best: string | null }
 function nyttLopp(s: Lopp, ctx: Ctx) { s.phase = 'bet'; s.deck = shuffle(deck52().filter((c) => rank(c) !== 14), ctx.rng); s.side = s.deck.splice(0, s.L); s.disc = []; s.shown = 0; s.pos = { S: 0, H: 0, R: 0, K: 0 }; s.card = s.flip = s.best = null; s.bets = {}; s.gained = fromPids(s.pids, () => 0); s.x = s.round === s.rounds && s.rounds > 1 ? 2 : 1; s.heat = 0; s.spann = false; s.last = undefined; s.ends = s.wake = ctx.now + 40000; if (s.x === 2) ropa(s, 'Sista loppet, dubbelt upp!'); }
 export const lopp: Game<Lopp> = {
-  id: 'lopp', name: 'Hästkapplöpning', min: 1, max: 16, cat: 'dryck', blurb: 'Fyra ess springer i kapp. Satsa på en färg och skrik på din häst.',
+  id: 'lopp', name: 'Hästkapplöpning', min: 1, max: 16, cat: 'dryck', akta: true, blurb: 'Fyra ess springer i kapp. Satsa på en färg och skrik på din häst.',
   rules: ['De fyra essen är hästar. Alla satsar 1 till 5 klunkar på en färg.', 'Kort vänds ett i taget. Kommer en klöver går klöverhästen ett steg fram, och så vidare.', 'Vid sidan av banan ligger ett kort för varje nivå, med baksidan upp. När alla fyra hästar har passerat en nivå vänds det kortet, och hästen i kortets färg backar ett steg.', 'Den häst som först kommer över mållinjen vinner.', 'Sista loppet är värt dubbelt.'],
   drinkRules: ['Din häst vann: dela ut dubbelt så många klunkar som du satsade', 'Din häst förlorade: drick det du satsade', 'Satsade inte i tid: 2 klunkar', 'Sista loppet räknas allt dubbelt'],
   options: [{ id: 'rounds', label: 'Antal lopp', choices: [[1, '1'], [3, '3'], [5, '5']], def: 3 }, { id: 'L', label: 'Banans längd', choices: [[5, 'Kort'], [7, 'Vanlig'], [10, 'Lång']], def: 7 }],
@@ -55,7 +55,7 @@ function vandPyr(s: Buss, ctx: Ctx) {
   s.pi++; s.lagt = []; s.heat = 0.35 + (0.4 * s.pi) / 15; if (s.pi === 14) ropa(s, 'Toppkortet!'); s.ends = s.wake = ctx.now + (kan(s).length ? 9000 : 1700);
 }
 export const buss: Game<Buss> = {
-  id: 'buss', name: 'Bussen', min: 2, max: 9, cat: 'dryck', blurb: 'Gissa kort, bygg pyramid och hoppas att någon annan får åka bussen.',
+  id: 'buss', name: 'Bussen', min: 2, max: 9, cat: 'dryck', akta: true, blurb: 'Gissa kort, bygg pyramid och hoppas att någon annan får åka bussen.',
   rules: ['Först får alla fyra kort, ett i taget. Gissa röd eller svart, över eller under, innanför eller utanför och till sist färgen.', 'Gissar du rätt delar du ut klunkar, annars dricker du. Första kortet är värt 1, sista 4. Samma valör räknas som fel.', 'Sedan vänds pyramiden kort för kort. Har du samma valör på handen lägger du den och delar ut klunkar, 1 på nedersta raden och 5 på toppen.', 'Den som har flest kort kvar får åka bussen: gissa över eller under fyra gånger i rad.', 'Blir det fel dricker du och börjar om från början. Efter tio försök stannar bussen ändå.', 'Minst klunkar när bussen är framme vinner.'],
   drinkRules: ['Rätt kort: dela ut 1, 2, 3 eller 4 klunkar', 'Fel kort: drick lika många', 'Pyramiden: dela ut 1 till 5 klunkar per kort', 'Bussen: fel på första ger 1 klunk, på sista 4'],
   options: [],
@@ -90,7 +90,7 @@ interface Chauf extends Hets { phase: 'gissa' | 'vand' | 'ratt' | 'fel' | 'framm
 function laggUpp(s: Chauf, ctx: Ctx) { if (s.deck.length < 4) s.deck = shuffle(deck52(), ctx.rng); s.row = s.deck.splice(0, 4); s.at = 0; s.guess = ''; s.phase = 'gissa'; s.spann = false; s.wake = undefined; }
 function nyResa(s: Chauf, ctx: Ctx) { if (!s.left.length) { s.lap++; s.left = [...s.pids]; } const forra = s.rider; s.rider = s.left.shift()!; if (s.driver === s.rider) s.driver = forra; s.tries = 1; s.trav = 0; s.last = undefined; s.heat = 0.15; ropa(s, `${ctx.name(s.rider)} kliver på!`); laggUpp(s, ctx); }
 export const chauffor: Game<Chauf> = {
-  id: 'chauffor', name: 'Busschauffören', min: 2, max: 16, cat: 'dryck', blurb: 'Fyra rätt i rad, annars börjar du om. Klarar du det tömmer chauffören glaset.',
+  id: 'chauffor', name: 'Busschauffören', min: 2, max: 16, cat: 'dryck', akta: true, blurb: 'Fyra rätt i rad, annars börjar du om. Klarar du det tömmer chauffören glaset.',
   rules: ['En är busschaufför och lägger fyra kort med baksidan upp. En annan är passagerare och gissar.', 'Första kortet: rött eller svart?', 'Andra kortet: högre eller lägre än det första?', 'Tredje kortet: mellan de två första eller utanför?', 'Fjärde kortet: vilken färg? Ruter, spader, klöver eller hjärter.', 'Chauffören vänder kortet på sin mobil, och får gärna dra ut på det.', 'Gissar passageraren fel dricker hen, chauffören lägger nya kort ovanpå och allt börjar om från första kortet. Samma valör räknas som fel.', 'Fyra rätt i rad: chauffören dricker upp sin drink, och passageraren tar över ratten.', 'I inställningarna väljer ni hur många försök man har innan man får kliva av.', 'När alla har åkt vinner den som druckit minst. Ett tömt glas räknas som fem klunkar.'],
   drinkRules: ['Fel på första kortet: 1 klunk', 'Fel på andra: 2 klunkar', 'Fel på tredje: 3 klunkar', 'Fel på fjärde: 4 klunkar', 'Fyra rätt i rad: chauffören tömmer glaset'],
   options: [{ id: 'max', label: 'Försök per passagerare', choices: [[5, '5'], [10, '10'], [0, 'Tills det går']], def: 10 }, { id: 'laps', label: 'Resor per person', choices: [[1, '1'], [2, '2'], [3, '3']], def: 1 }],
@@ -122,7 +122,7 @@ interface Ring extends Hets { phase: 'drag' | 'visa' | 'redo' | 'tryck' | 'peka'
 function drick(s: Ring, ctx: Ctx, p: string, n: number, why: string) { dr(s, ctx, p, n, why); for (const x of new Set(s.par.filter((q) => q.includes(p)).map((q) => (q[0] === p ? q[1] : q[0])))) dr(s, ctx, x, n, `Dryckesbroder med ${ctx.name(p)}`); }
 const visa = (s: Ring, ctx: Ctx) => { s.phase = 'visa'; s.spann = false; s.wake = ctx.now + 14000; };
 export const ring: Game<Ring> = {
-  id: 'ring', name: 'Eldringen', like: 'Ring of Fire', min: 3, max: 16, cat: 'dryck', blurb: 'Dra ett kort ur ringen och gör som det säger. Ingen vill dra fjärde kungen.',
+  id: 'ring', name: 'Eldringen', like: 'Ring of Fire', min: 3, max: 16, cat: 'dryck', akta: true, blurb: 'Dra ett kort ur ringen och gör som det säger. Ingen vill dra fjärde kungen.',
   rules: ['Man drar ett kort i taget ur ringen. Varje valör har en egen regel som TV:n visar.', ...Object.entries({ Ess: 14, Tvåa: 2, Trea: 3, Fyra: 4, Femma: 5, Sexa: 6, Sjua: 7, Åtta: 8, Nia: 9, Tia: 10, Knekt: 11, Dam: 12, Kung: 13 }).map(([n, r]) => `${n}, ${ELD[r][0]}: ${ELD[r][1]}`), 'Bröt någon mot en regel? Tryck på Regelbrott på mobilen och välj vem.', 'Spelet slutar när den fjärde kungen dras. Den som druckit minst vinner.'],
   drinkRules: ['Kortet avgör vem som dricker och hur mycket', 'Dryckesbröder dricker alltid tillsammans', 'Fjärde kungen: töm muggen, 12 klunkar'],
   options: [{ id: 'n', label: 'Kort i ringen', choices: [[20, '20'], [32, '32'], [52, 'Hela leken']], def: 32 }],
@@ -162,7 +162,7 @@ export const ring: Game<Ring> = {
 interface Given extends Hets { phase: 'g1' | 'g2' | 'vand' | 'visa' | 'over'; deck: Card[]; total: number; card: Card; given: string; turn: string; g: number[]; fel: number; ute: Record<number, number> }
 function nastaKort(s: Given) { s.card = s.deck.pop()!; s.g = []; s.phase = 'g1'; s.spann = false; }
 export const given: Game<Given> = {
-  id: 'given', name: 'Fuck the dealer', min: 3, max: 12, cat: 'dryck', blurb: 'Gissa dealerns kort. Träffar du får dealern dricka, missar du blir det dyrt.',
+  id: 'given', name: 'Fuck the dealer', min: 3, max: 12, cat: 'dryck', akta: true, blurb: 'Gissa dealerns kort. Träffar du får dealern dricka, missar du blir det dyrt.',
   rules: ['En är dealer och ser översta kortet på sin mobil. De andra gissar valören i tur och ordning.', 'Du får två gissningar. Efter den första säger dealern om kortet är högre eller lägre.', 'Gissar du rätt dricker dealern. Gissar du fel två gånger dricker du lika många klunkar som du var ifrån.', 'TV:n visar hur många av varje valör som redan varit uppe, så det lönar sig att räkna.', 'När tre i rad gissat fel går leken vidare till nästa person.', 'Minst klunkar när korten är slut vinner.'],
   drinkRules: ['Rätt på första gissningen: dealern dricker 5', 'Rätt på andra: dealern dricker 3', 'Fel: drick skillnaden mellan din gissning och kortet'],
   options: [{ id: 'n', label: 'Antal kort', choices: [[16, '16'], [26, 'Halva leken'], [52, 'Hela leken']], def: 26 }],
@@ -189,7 +189,7 @@ export const slagNamn = (i: number) => (i === 20 ? '21, högst av alla' : i > 13
 interface Logn extends Hets { phase: 'rulla' | 'sag' | 'tro' | 'vand' | 'visa' | 'over'; turn: string; av: string | null; real: number; prev: number; pot: number; round: number; rounds: number; kedja: { p: string; i: number }[]; ljog: boolean; fall: string | null }
 function nyKedja(s: Logn, start: string) { s.phase = 'rulla'; s.turn = start; s.av = null; s.prev = -1; s.pot = 2; s.kedja = []; s.fall = null; s.last = undefined; s.spann = false; s.heat = (s.round / s.rounds) * 0.5; }
 export const logn: Game<Logn> = {
-  id: 'logn', name: 'Lögntärning', min: 2, max: 12, cat: 'dryck', blurb: 'Slå i smyg, säg vad du vill och håll masken. Potten växer för varje lögn.',
+  id: 'logn', name: 'Lögntärning', min: 2, max: 12, cat: 'dryck', akta: true, blurb: 'Slå i smyg, säg vad du vill och håll masken. Potten växer för varje lögn.',
   rules: ['Slå två tärningar. Bara du ser slaget på din mobil.', 'Säg vad du fick, eller ljug. Du måste alltid säga något högre än den före dig.', 'Den högsta tärningen läses först, så 3 och 5 blir 53. Par slår allt vanligt och 21 slår allt.', 'Nästa person väljer: tro på det och slå själv, eller ropa Lögn.', 'Vid Lögn visas tärningarna. Hade du minst det du sa dricker den som ropade, annars dricker du.', 'Säger någon 21 måste nästa ropa Lögn eller vika sig.', 'Potten börjar på 2 klunkar och växer med 1 för varje bud.', 'Minst klunkar efter sista rundan vinner.'],
   drinkRules: ['Ertappad med en lögn: drick potten', 'Ropade Lögn i onödan: drick potten', 'Lögn på 21: dubbel pott', 'Viker du dig för 21 dricker du potten'],
   options: [{ id: 'rounds', label: 'Antal rundor', choices: [[5, '5'], [8, '8'], [12, '12'], [20, '20']], def: 8 }], live: { rounds: (s, v) => { s.rounds = Math.max(v, s.round); } },
@@ -215,7 +215,7 @@ export const logn: Game<Logn> = {
 interface Sann extends Hets { phase: 'val' | 'svar' | 'visa' | 'over'; turn: string; kinds: string[]; old: string[]; at: { k: string; i: number }; lap: number; laps: number; left: string[]; votes: Record<string, boolean>; n: number; ends: number }
 function nyFraga(s: Sann, ctx: Ctx) { const k = pick(s.kinds, ctx.rng), ids = shuffle(SANNING[k].q.map((_, i) => i), ctx.rng), i = ids.find((x) => !s.old.includes(k + x)) ?? +s.old.find((x) => x.replace(/\d+$/, '') === k)!.slice(k.length); s.old = [...s.old.filter((x) => x !== k + i), k + i]; ctx.mark?.('sanning', k + i); s.at = { k, i }; s.turn = s.left.shift()!; s.phase = 'val'; s.votes = {}; s.n = s.lap + 1; s.last = undefined; s.heat = s.lap / s.laps - s.left.length / s.pids.length / s.laps; }
 export const sanning: Game<Sann> = {
-  id: 'sanning', name: 'Sanning eller klunk', min: 3, max: 16, cat: 'dryck', people: true, blurb: 'Svara ärligt eller drick. Insatsen höjs för varje varv.',
+  id: 'sanning', name: 'Sanning eller klunk', min: 3, max: 16, cat: 'dryck', akta: true, people: true, blurb: 'Svara ärligt eller drick. Insatsen höjs för varje varv.',
   rules: ['TV:n ställer en fråga eller ger ett uppdrag till en person i taget.', 'Välj Sanning och svara högt, eller välj Klunk och drick dig ur det. Man får alltid stå över.', 'Väljer du Sanning dömer de andra på mobilen. Köper minst hälften svaret får du dela ut klunkar.', 'Buar de flesta dricker du i stället.', 'Insatsen är 2 klunkar första varvet och höjs med 1 för varje varv.', 'Minst klunkar efter sista varvet vinner.'],
   drinkRules: ['Väljer Klunk: drick insatsen', 'Blir utbuad: drick insatsen', 'Godkänt svar: dela ut insatsen'],
   options: [{ id: 'kinds', label: 'Frågor', multi: true, choices: Object.entries(SANNING).map(([k, x]) => [k, x.n]), def: 'snall,uppdrag' }, { id: 'laps', label: 'Antal varv', choices: [[2, '2'], [3, '3'], [5, '5']], def: 3 }],

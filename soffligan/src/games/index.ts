@@ -36,5 +36,5 @@ import { trappan } from './trappan';
 import { vaglangd } from './vaglangd';
 import { vem } from './vem';
 
-export const GAMES: Game[] = [vaglangd, rapp, klotter, bedrag, spyfall, flock, siffran, avoss, potatis, golf, tidslinjen, maffia, nalen, buzz, plump, julia, sista, faser, sjon, trappan, femhundra, gin, bluff, flip, burken, kvarter, poker, blackjack, tarta, lag(fyra), lag(skepp), lag(vem), lopp, buss, chauffor, hogre, straff, plankan, baten, roulette, ring, given, logn, dela, fem, tvart, musik, piskan, domaren, sanning, aldrig, hast];
+export const GAMES: Game[] = [vaglangd, rapp, klotter, bedrag, spyfall, flock, siffran, avoss, potatis, golf, tidslinjen, maffia, nalen, buzz, plump, julia, sista, faser, sjon, trappan, femhundra, gin, bluff, flip, burken, kvarter, poker, blackjack, tarta, lag(fyra), lag(skepp), lag(vem), lopp, buss, chauffor, ring, given, hogre, logn, aldrig, sanning, piskan, straff, plankan, baten, roulette, dela, fem, tvart, musik, domaren, hast];
 export const byId: Record<string, Game> = Object.fromEntries(GAMES.map((g) => [g.id, g]));

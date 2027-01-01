@@ -53,6 +53,8 @@ export interface Game<S extends Base = any> {
   like?: string;
   /** Var spelet hör hemma i spellistan. */
   cat?: 'kort' | 'fest' | 'brade' | 'dryck';
+  /** En klassisk dricklek, till skillnad från partylekarna som vi gjort om till dricklekar. */
+  akta?: boolean;
   /** Bara för människor, bottar får inte plats. */
   people?: boolean;
   rules: string[];
