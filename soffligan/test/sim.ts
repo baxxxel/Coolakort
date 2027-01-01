@@ -14,6 +14,11 @@ import { plump } from '../src/games/plump';
 import { bluff } from '../src/games/bluff';
 import { flip, worth } from '../src/games/flip';
 import { COL, Col, buildDeck, cheapest, kvarter as deal, full, rentOf } from '../src/games/kvarter';
+import { AVOSS, SIFFROR, TID } from '../src/fakta';
+import { avoss } from '../src/games/avoss';
+import { antal, maffia } from '../src/games/maffia';
+import { siffran } from '../src/games/siffran';
+import { passar } from '../src/games/tidslinjen';
 import { LAGEN, km, nalen, poang, tillLand } from '../src/games/nalen';
 import { FRAGOR, LAND } from '../src/geo/data';
 import { slag, solve, tarta } from '../src/games/tarta';
@@ -114,6 +119,17 @@ for (const d of DECKS) {
   s = mk(k('shuffle', 'nope'), k('nope'), k('k0')); G.act(s, 'a', { t: 'play', ids: [s.hands.a[0].id] }, c(1)); G.act(s, 'b', { t: 'nope' }, c(1)); G.act(s, 'a', { t: 'nope' }, c(1)); G.tick(s, c(1)); ok(s.last === 'Leken är blandad', 'burken: nej på nej');
   s = mk(k('defuse'), k('k0'), k('bomb', 'k1', 'k2')); G.act(s, 'a', { t: 'draw' }, c(1)); ok(s.phase === 'insert' && no(s, 'a', { t: 'insert', pos: 3 }), 'burken: desarmerar'); G.act(s, 'a', { t: 'insert', pos: 0 }, c(1)); ok(s.deck[s.deck.length - 1].k === 'bomb' && s.turn === 'b', 'burken: bomben överst'); G.act(s, 'b', { t: 'draw' }, c(1)); ok(s.dead.includes('b'), 'burken: exploderar'); G.tick(s, c(1)); ok(s.turn === 'c' && s.turns === 1, 'burken: nästa person');
   s = mk(k('k1', 'k1', 'skip', 'skip'), k('defuse'), k('k0')); ok(no(s, 'a', { t: 'play', ids: s.hands.a.slice(2).map((x: any) => x.id), to: 'b' }), 'burken: par bara med katter'); G.act(s, 'a', { t: 'play', ids: s.hands.a.slice(0, 2).map((x: any) => x.id), to: 'b' }, c(1)); G.tick(s, c(1)); ok(s.hands.a.some((x: any) => x.k === 'defuse') && !s.hands.b.length, 'burken: par snor');
+}
+// Gissa siffran, Vem av oss, Tidslinjen och Maffia
+{
+  const sup: string[] = [], c: any = { rng: rngOf(3), now: 0, name: (p: string) => p, drink: (p: string, n: number) => sup.push(p + n), give: (p: string, n: number) => sup.push('+' + p + n) }, no = (G: any, s: any, p: string, a: any) => { try { G.act(s, p, a, c); return false; } catch { return true; } };
+  ok(new Set(SIFFROR.map((x) => x[0])).size === SIFFROR.length && SIFFROR.every((x) => Number.isSafeInteger(x[1]) && x[1] > 0), 'siffran: frågor'); for (const [k, x] of Object.entries(TID)) ok(x.e.length > 20 && new Set(x.e.map((e) => e[0])).size === x.e.length && x.e.every((e, i) => !i || x.e[i - 1][1] <= e[1]), 'tidslinjen: ' + k); ok(Object.values(AVOSS).every((x) => x.q.length === 30 && new Set(x.q).size === 30), 'vem av oss: frågor');
+  const A = siffran as any; let s = A.init(['a', 'b', 'c'], { rounds: 5, secs: 40, bets: 'ja' }, c); s.q = 0; ok(no(A, s, 'a', { t: 'num', n: 1.5 }) && no(A, s, 'a', { t: 'num', n: -1 }), 'siffran: bara heltal'); for (const [p, n] of [['a', 1665], ['b', 1000], ['c', 9000]] as const) A.act(s, p, { t: 'num', n }, c); ok(s.phase === 'bet' && no(A, s, 'a', { t: 'bet', n: 5 }), 'siffran: satsa'); sup.length = 0; A.act(s, 'a', { t: 'bet', n: 1000 }, c); A.act(s, 'b', { t: 'bet', n: 1665 }, c); A.act(s, 'c', { t: 'bet', n: 1665 }, c); ok(s.gained.a === 5 && s.gained.b === 2 && s.gained.c === 2 && sup.sort().join() === '+a3,a1,c2', 'siffran: poäng och klunkar ' + sup);
+  const B = avoss as any; s = B.init(['a', 'b', 'c', 'd'], { kinds: 'mys', rounds: 10, open: 'nej' }, c); for (const [p, x] of [['a', 'b'], ['b', 'b'], ['c', 'b'], ['d', 'a']]) B.act(s, p, { t: 'vote', p: x }, c); ok(s.top.join() === 'b' && s.gained.a === 1 && s.gained.d === 0 && s.scores.b === 1, 'vem av oss: majoriteten får poäng');
+  const T = [{ e: 'x', y: 1900 }, { e: 'y', y: 1950 }]; ok(passar(T, 1920, 1) && !passar(T, 1920, 0) && passar(T, 1900, 0) && passar(T, 1900, 1) && !passar(T, 1900, 2) && passar(T, 2000, 2), 'tidslinjen: luckor');
+  const M = maffia as any, mk = (r: any, more = {}) => Object.assign(M.init(Object.keys(r), { mins: 3, extra: 'polis,lakare', show: 'ja' }, c), { roles: r, phase: 'natt', night: 1, ...more }), R = { a: 'maffia', b: 'polis', d: 'lakare', e: 'bybo', f: 'bybo', g: 'bybo' }; const go = (s: any, x: any) => Object.entries(x).forEach(([p, q]) => M.act(s, p, { t: 'pick', p: q }, c));
+  s = mk(R); ok(no(M, s, 'a', { t: 'pick', p: 'a' }) && no(M, s, 'b', { t: 'pick', p: 'b' }), 'maffia: ogiltiga val'); go(s, { a: 'e', b: 'a', d: 'e', e: 'a', f: 'a', g: 'a' }); ok(s.phase === 'morgon' && !s.dead.length && s.clues[0].bad && s.clues[0].p === 'a', 'maffia: läkaren räddar, polisen får veta'); M.tick(s, c); M.act(s, 'a', { t: 'redo' }, c); M.act(s, 'b', { t: 'redo' }, c); M.act(s, 'e', { t: 'redo' }, c); ok(s.phase === 'dag', 'maffia: hälften räcker inte'); M.act(s, 'f', { t: 'redo' }, c); ok(s.phase === 'rost', 'maffia: mer än hälften startar röstningen'); for (const p of ['b', 'd', 'e']) M.act(s, p, { t: 'vote', p: 'g' }, c); for (const p of ['a', 'f', 'g']) M.act(s, p, { t: 'vote', p: 'ingen' }, c); ok(s.phase === 'dom' && !s.dead.length, 'maffia: lika röster'); M.tick(s, c); ok(s.night === 2 && no(M, s, 'd', { t: 'pick', p: 'e' }), 'maffia: inte samma skydd två nätter'); go(s, { d: 'd', b: 'g', e: 'a', f: 'a', g: 'a', a: 'd' }); ok(!s.dead.length, 'maffia: läkaren skyddar sig själv');
+  s = mk(R, { phase: 'rost' }); for (const p of ['b', 'd', 'e', 'f', 'g']) M.act(s, p, { t: 'vote', p: 'a' }, c); M.act(s, 'a', { t: 'vote', p: 'b' }, c); M.tick(s, c); ok(s.over?.winners.length === 5 && s.winner === 'byn', 'maffia: byn vinner'); s = mk({ a: 'maffia', b: 'bybo', d: 'bybo' }, { dead: [] }); go(s, { b: 'a', d: 'a', a: 'b' }); M.tick(s, c); ok(s.winner === 'maffia' && s.dead[0] === 'b', 'maffia: lika många räcker'); ok([5, 6, 7, 9, 10, 13, 14, 16].map(antal).join() === '1,1,2,2,3,3,4,4', 'maffia: antal');
 }
 // Kartnålen
 {
@@ -228,6 +244,11 @@ function leak(room: Room, id: string) {
   if (id === 'gin' && ph !== 'roundEnd') ok(room.view(null).game!.v.dead === null && !room.view(null).game!.v.melds.length, 'gin: kombinationer syns på TV');
   if (['sista', 'faser', 'sjon', 'gin', 'femhundra', 'trappan'].includes(id)) ok(room.view(null).game!.v.hand === null, id + ': hand syns');
   const V = room.view(null).game!.v, mine = (p: string) => room.view(p).game!.v;
+  if (id === 'siffran' && ph !== 'reveal') { ok(V.answer === null && V.nums === null && V.bet === null && (ph === 'bet') === (V.opts !== null), 'siffran: svaret syns'); for (const p of s.pids) ok(mine(p).mine === (s.nums[p] ?? null) && mine(p).nums === null, 'siffran: andras gissningar syns'); }
+  if (id === 'avoss') { ok((V.count === null) === (ph === 'vote') && (V.votes !== null) === (ph !== 'vote' && s.open), 'vem av oss: röster syns'); }
+  if (id === 'tid') { ok((V.year === null) === (ph === 'place') && V.row === null && !('now' in V) && !('pool' in V), 'tidslinjen: året syns'); for (const p of s.pids) ok(s.rows[p].every((k: any, i: number) => !i || s.rows[p][i - 1].y <= k.y), 'tidslinjen: fel ordning'); }
+  if (id === 'maffia' && ph === 'natt') { ok(!room.view(null).game!.waiting.length && !V.done.length, 'maffia: TV:n visar vem som inte valt'); for (const p of s.pids) ok(room.view(p).game!.waiting.every((x: string) => x === p) && !mine(p).done.length, 'maffia: mobilen visar vem som inte valt'); }
+  if (id === 'maffia') { ok(V.role === null && V.mates === null && V.clues === null && V.matePicks === null && !('roles' in V) && !('picks' in V), 'maffia: roller på TV'); for (const p of s.pids) { const m = mine(p); ok(m.role === s.roles[p] && (m.mates !== null) === (s.roles[p] === 'maffia') && (m.clues !== null) === (s.roles[p] === 'polis') && (m.matePicks === null || s.roles[p] === 'maffia') && Object.keys(m.known).every((x) => s.show && s.dead.includes(x)), 'maffia: hemlighet läcker'); } }
   if (id === 'bluff') { const top = s.pile[s.pile.length - 1]; ok(V.hand === null && !Object.values<any>(s.hands).flat().some((c) => board.includes(`"${c}"`)), 'bluffstopp: hand syns på TV'); if (ph === 'doubt') for (const p of s.pids) ok(p === top.pid || mine(p).mine === null, 'bluffstopp: bluffen avslöjas'); }
   if (id === 'bedrag' && ph !== 'reveal') { ok(V.word === null && V.opts === null && V.votes === null && !board.includes(`"${s.word}"`), 'bedragaren: ordet syns på TV'); for (const p of s.bad) ok(mine(p).word === null && mine(p).imp === true, 'bedragaren: bedragaren ser ordet'); if (ph !== 'guess') for (const p of s.pids) ok(mine(p).bad === null, 'bedragaren: bedragaren avslöjas'); }
   if (id === 'spyfall' && ph !== 'reveal') { ok(V.place === null && V.spy === null && mine(s.spy).place === null, 'spyfall: platsen syns'); for (const p of s.pids) ok(mine(p).spy === null, 'spyfall: spionen avslöjas'); }
@@ -244,7 +265,7 @@ function leak(room: Room, id: string) {
 // Servern får aldrig spela åt en människa som inte bett om det
 for (const g of GAMES) {
   let now = 1e12; const room = new Room(newRoom('VANT', now), rngOf(9), () => true);
-  const ids = ['a', 'b', 'c'].slice(0, Math.max(2, g.min)).map((x) => room.join('token-token-token-' + x, x, '', now).id);
+  const ids = ['a', 'b', 'c', 'd', 'e'].slice(0, Math.max(2, g.min)).map((x) => room.join('token-token-token-' + x, x, '', now).id);
   room.handle(ids[0], { t: 'select', id: g.id }, now); room.handle(ids[0], { t: 'start' }, now);
   ok(room.r.botAt === undefined, `${g.id}: servern vill spela åt en människa`);
   // Spel med klocka får gå vidare av sig själva, men aldrig göra ett val åt någon.
@@ -273,7 +294,7 @@ for (const g of GAMES) {
   act({ t: 'botlv', lv: 3 }); ok(room.r.players.filter((p) => p.bot).every((p) => p.lv === 3) && fails({ t: 'botlv', lv: 9 }), 'nivå på alla');
   const x = room.r.players.find((p) => p.bot)!; act({ t: 'botlv', lv: 1, pid: x.id }); ok(x.lv === 1, 'nivå på en');
   // Regler mitt i spelet
-  { const rr = new Room(newRoom('REGL', now), rngOf(9), () => true), p = rr.join('token-token-token-a', 'A', '', now).id; rr.join('token-token-token-b', 'B', '', now); rr.join('token-token-token-c', 'C', '', now);
+  { const rr = new Room(newRoom('REGL', now), rngOf(9), () => true), p = rr.join('token-token-token-a', 'A', '', now).id; rr.join('token-token-token-b', 'B', '', now); rr.join('token-token-token-c', 'C', '', now); rr.join('token-token-token-d', 'D', '', now); rr.join('token-token-token-e', 'E', '', now);
     for (const g of GAMES) {
       rr.handle(p, { t: 'select', id: g.id }, now); rr.handle(p, { t: 'start' }, now);
       for (const o of g.options) for (const [v] of o.choices) { let done = true; try { rr.handle(p, { t: 'opt', k: o.id, v }, now); } catch { done = false; } ok(done === !!g.live?.[o.id] && (!done || rr.options(g.id)[o.id] === v), `${g.name}: ändra ${o.id} mitt i`); }

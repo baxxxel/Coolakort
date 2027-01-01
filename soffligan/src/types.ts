@@ -67,6 +67,8 @@ export interface Game<S extends Base = any> {
   act(s: S, pid: string, a: any, ctx: Ctx): void;
   /** Vilka spelare väntar vi på just nu? */
   waiting(s: S): string[];
+  /** Ska det hållas hemligt vilka vi väntar på? Då får var och en bara veta om den själv. */
+  hush?(s: S): boolean;
   /** Räcker det att en av dem vi väntar på agerar? Då låter bottar människorna bestämma. */
   shared?(s: S): boolean;
   bot(s: S, pid: string, ctx: Ctx): any;

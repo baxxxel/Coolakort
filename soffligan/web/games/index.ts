@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'preact';
 import type { BoardProps, PhoneProps } from '../ui';
 import { BlackjackBoard, BlackjackPhone, PlumpBoard, PlumpPhone, PokerBoard, PokerPhone } from './cards';
 import { BedragBoard, BedragPhone, BuzzBoard, BuzzPhone, FlockBoard, FlockPhone, KlotterBoard, KlotterPhone, RappBoard, RappPhone, SpyBoard, SpyPhone } from './fest';
+import { AvossBoard, AvossPhone, MaffiaBoard, MaffiaPhone, SiffranBoard, SiffranPhone, TidBoard, TidPhone } from './fest2';
 import { BluffBoard, BluffPhone, FlipBoard, FlipPhone } from './kort2';
 import { BurkenBoard, BurkenPhone } from './burken';
 import { KvarterBoard, KvarterPhone } from './kvarter';
@@ -15,6 +16,7 @@ import { FaserBoard, FaserPhone, SistaBoard, SistaPhone } from './tiles';
 export const UI: Record<string, { Phone: FunctionComponent<PhoneProps>; Board: FunctionComponent<BoardProps> }> = {
   rapp: { Phone: RappPhone, Board: RappBoard }, klotter: { Phone: KlotterPhone, Board: KlotterBoard }, bedrag: { Phone: BedragPhone, Board: BedragBoard }, spyfall: { Phone: SpyPhone, Board: SpyBoard },
   flock: { Phone: FlockPhone, Board: FlockBoard }, buzz: { Phone: BuzzPhone, Board: BuzzBoard }, bluff: { Phone: BluffPhone, Board: BluffBoard }, flip: { Phone: FlipPhone, Board: FlipBoard },
+  siffran: { Phone: SiffranPhone, Board: SiffranBoard }, avoss: { Phone: AvossPhone, Board: AvossBoard }, tid: { Phone: TidPhone, Board: TidBoard }, maffia: { Phone: MaffiaPhone, Board: MaffiaBoard },
   nalen: { Phone: NalenPhone, Board: NalenBoard }, tarta: { Phone: TartaPhone, Board: TartaBoard }, burken: { Phone: BurkenPhone, Board: BurkenBoard }, kvarter: { Phone: KvarterPhone, Board: KvarterBoard },
   vaglangd: { Phone: VagPhone, Board: VagBoard }, plump: { Phone: PlumpPhone, Board: PlumpBoard }, julia: { Phone: JuliaPhone, Board: JuliaBoard }, sista: { Phone: SistaPhone, Board: SistaBoard },
   faser: { Phone: FaserPhone, Board: FaserBoard }, poker: { Phone: PokerPhone, Board: PokerBoard }, blackjack: { Phone: BlackjackPhone, Board: BlackjackBoard },
