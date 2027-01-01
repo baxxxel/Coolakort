@@ -44,8 +44,8 @@ export function NalenBoard({ v, room }: BoardProps) {
   const a = v.answer, rad = [...v.pids].sort((x: string, y: string) => v.gained[y] - v.gained[x] || (v.res[x]?.km ?? 1e9) - (v.res[y]?.km ?? 1e9)), tot = [...v.pids].sort((x: string, y: string) => v.scores[y] - v.scores[x]);
   return (
     <div class="ntv"><KartVy key={`s${v.round}`} karta={v.karta} pins={nalar(v, room)} fit={[a.at, ...v.pids.filter((p: string) => v.pins[p]).map((p: string) => v.pins[p])]} mark={a.cc} lines={v.pids.filter((p: string) => v.pins[p]).map((p: string) => [v.pins[p], a.at, '#21140D'])} />
-      <div class="nsida"><small>{v.flag ? v.mode : v.text === a.name.split(',')[0] ? v.mode : v.text}</small><h1 class={cx(a.name.length > 20 && 'lang')}>{v.flag && <Flagga f={v.flag} />}{a.name}</h1>
-        <div class={cx('nlista', v.pids.length > 7 && 'tat')}>{rad.map((p: string) => <div key={p}><Dot p={P(room, p)} size={v.pids.length > 7 ? 24 : 34} /><b>{P(room, p).name}</b><span>{avst(v.res[p], a.cc)}</span><strong>+{p5(v.gained[p])}</strong><em>{tot.indexOf(p) + 1}. {p5(v.scores[p])}</em></div>)}</div></div>
+      <div class="nsida"><small>{v.flag ? v.mode : v.text === a.name.split(',')[0] ? v.mode : v.text}</small><h1 class={cx(a.name.length > 15 && 'lang')}>{v.flag && <Flagga f={v.flag} />}{a.name}</h1>
+        <div class={cx('nlista', v.pids.length > 7 && 'tat', v.pids.length > 14 && 'full')}>{rad.map((p: string) => <div key={p}><Dot p={P(room, p)} size={v.pids.length > 7 ? 24 : 34} /><b>{P(room, p).name}</b><span>{avst(v.res[p], a.cc)}</span><strong>+{p5(v.gained[p])}</strong><em>{tot.indexOf(p) + 1}. {p5(v.scores[p])}</em></div>)}</div></div>
     </div>
   );
 }

@@ -187,7 +187,7 @@ export function PiskanPhone({ v, room, me, send }: PhoneProps) {
 }
 export function PiskanBoard({ v, room }: BoardProps) {
   const left = useLeft(v.ends || undefined), smal = v.phase === 'pisk', nm = P(room, v.har).name;
-  return <div class={cx('pskb', smal && 'smaller')}><Piska smal={smal || v.phase === 'traff'} /><div><Say>{v.ends ? `${mmss(left)} kvar av låten` : 'Ställ er i ring'}</Say><h1 class={cx(!smal && (v.last ?? '').length > 22 && v.phase === 'traff' && 'lang')}>{smal ? 'Pisk!' : v.phase === 'traff' || v.phase === 'over' ? v.last : nm}</h1><Say big>{smal ? `${nm}, välj någon!` : v.phase === 'traff' ? (v.miss ?? `Nu har ${nm} piskan`) : v.phase === 'redo' ? 'har piskan och startar låten' : 'snurrar piskan'}</Say>{!smal && <Sips v={v} room={room} hot={v.har} />}</div></div>;
+  return <div class={cx('pskb', smal && 'smaller')}><Piska smal={smal || v.phase === 'traff'} /><div><Say>{v.ends ? `${mmss(left)} kvar av låten` : 'Ställ er i ring'}</Say><h1 class={cx(!smal && (v.phase === 'traff' || v.phase === 'over' ? (v.last ?? '').length > 22 : nm.length > 9) && 'lang')}>{smal ? 'Pisk!' : v.phase === 'traff' || v.phase === 'over' ? v.last : nm}</h1><Say big>{smal ? `${nm}, välj någon!` : v.phase === 'traff' ? (v.miss ?? `Nu har ${nm} piskan`) : v.phase === 'redo' ? 'har piskan och startar låten' : 'snurrar piskan'}</Say>{!smal && <Sips v={v} room={room} hot={v.har} />}</div></div>;
 }
 
 // ---------- Högre lägre ----------
