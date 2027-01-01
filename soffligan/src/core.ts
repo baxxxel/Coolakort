@@ -38,6 +38,8 @@ export interface RoomState {
   /** Bottar på eller av. benched: de som väntar tills bottar slås på igen. */
   bots: boolean; benched: Player[]; botLv?: Lv;
   botAt?: number; touched: number;
+  /** Frågor som redan varit med i rummet, per spel. */
+  seen?: Record<string, string[]>;
 }
 export const newRoom = (code: string, now: number): RoomState => ({
   code, players: [], host: null, nid: 1, game: null, sel: GAMES[0].id, opts: {}, seats: null,
@@ -55,6 +57,8 @@ export class Room {
       rng: this.rng, now,
       human: (p) => { const x = this.player(p); return !!x && !x.bot && !x.auto && !x.gone && this.online(p); },
       level: (p) => this.player(p)?.lv ?? 2,
+      seen: (k) => [...(this.r.seen?.[k] ?? [])],
+      mark: (k, id) => { const s = (this.r.seen ??= {}); s[k] = [...(s[k] ?? []).filter((x) => x !== id), id].slice(-500); },
       name: (p) => this.player(p)?.name ?? 'Någon',
       drink: (p, n, reason) => this.sip(p, n, reason, now),
       give: (p, n, reason) => {
@@ -133,7 +137,7 @@ export class Room {
       case 'opt': {
         host(); const live = r.game && !r.game.s.over ? byId[r.game.id].live?.[m.k] : null;
         must(!r.game || live, 'Den regeln går bara att ändra före start');
-        const o = byId[r.sel].options.find((x) => x.id === m.k); must(o && o.choices.some((c) => c[0] === m.v));
+        const o = byId[r.sel].options.find((x) => x.id === m.k); const ids = o?.multi && typeof m.v === 'string' ? m.v.split(',') : [m.v]; must(o && new Set(ids).size === ids.length && ids.every((v) => o.choices.some((c) => c[0] === v)), 'Välj minst ett');
         (r.opts[r.sel] ??= {})[o.id] = m.v; if (live) live(r.game!.s, m.v); else r.seats = null; return;
       }
       case 'seat': {

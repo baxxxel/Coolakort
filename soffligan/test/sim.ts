@@ -14,6 +14,8 @@ import { plump } from '../src/games/plump';
 import { bluff } from '../src/games/bluff';
 import { flip, worth } from '../src/games/flip';
 import { COL, Col, buildDeck, cheapest, kvarter as deal, full, rentOf } from '../src/games/kvarter';
+import { LAGEN, km, nalen, poang, tillLand } from '../src/games/nalen';
+import { FRAGOR, LAND } from '../src/geo/data';
 import { slag, solve, tarta } from '../src/games/tarta';
 import { burken } from '../src/games/burken';
 import { total } from '../src/games/blackjack';
@@ -112,6 +114,15 @@ for (const d of DECKS) {
   s = mk(k('shuffle', 'nope'), k('nope'), k('k0')); G.act(s, 'a', { t: 'play', ids: [s.hands.a[0].id] }, c(1)); G.act(s, 'b', { t: 'nope' }, c(1)); G.act(s, 'a', { t: 'nope' }, c(1)); G.tick(s, c(1)); ok(s.last === 'Leken är blandad', 'burken: nej på nej');
   s = mk(k('defuse'), k('k0'), k('bomb', 'k1', 'k2')); G.act(s, 'a', { t: 'draw' }, c(1)); ok(s.phase === 'insert' && no(s, 'a', { t: 'insert', pos: 3 }), 'burken: desarmerar'); G.act(s, 'a', { t: 'insert', pos: 0 }, c(1)); ok(s.deck[s.deck.length - 1].k === 'bomb' && s.turn === 'b', 'burken: bomben överst'); G.act(s, 'b', { t: 'draw' }, c(1)); ok(s.dead.includes('b'), 'burken: exploderar'); G.tick(s, c(1)); ok(s.turn === 'c' && s.turns === 1, 'burken: nästa person');
   s = mk(k('k1', 'k1', 'skip', 'skip'), k('defuse'), k('k0')); ok(no(s, 'a', { t: 'play', ids: s.hands.a.slice(2).map((x: any) => x.id), to: 'b' }), 'burken: par bara med katter'); G.act(s, 'a', { t: 'play', ids: s.hands.a.slice(0, 2).map((x: any) => x.id), to: 'b' }, c(1)); G.tick(s, c(1)); ok(s.hands.a.some((x: any) => x.k === 'defuse') && !s.hands.b.length, 'burken: par snor');
+}
+// Kartnålen
+{
+  const c: any = { rng: rngOf(3), now: 0, name: (p: string) => p, drink() {}, give() {} }, G = nalen as any, no = (s: any, p: string, a: any) => { try { G.act(s, p, a, c); return false; } catch { return true; } };
+  ok(Math.abs(km([59.33, 18.07], [55.6, 13]) - 513) < 8 && Math.abs(km([35.68, 139.69], [40.71, -74]) - 10850) < 60, 'kartnålen: avstånd'); ok(tillLand([62, 15], 'SE') === 0 && tillLand([59.9, 10.7], 'SE') > 30 && tillLand([59.9, 10.7], 'SE') < 120 && tillLand([66, -172], 'RU') < 60 && tillLand([67, 178], 'RU') === 0 && tillLand([67.5, -177], 'RU') === 0 && tillLand([0, -150], 'RU') > 3000, 'kartnålen: avstånd till land');
+  ok(poang(0, 'huvud') === 5000 && poang(300, 'huvud') > poang(301, 'huvud') && poang(300, 'huvud') > poang(300, 'sverige') && poang(20000, 'huvud') < 2, 'kartnålen: poäng');
+  for (const [m, qs] of Object.entries(FRAGOR)) { ok(m in LAGEN && qs.length >= 20, 'kartnålen: läge ' + m); for (const f of qs) ok(Array.isArray(f[2]) ? f[2].every((x) => tillLand([LAND[x][0], LAND[x][1]], x) < 250) : Math.abs(f[2]) < 85 && Math.abs(f[3] as number) <= 180 && !(f[2] === 0 && f[3] === 0), `kartnålen: ${m} ${f[0]}`); }
+  const s = G.init(['a', 'b', 'c'], { modes: 'sverige', rounds: 5, secs: 30 }, c); s.at = { m: 'sverige', i: FRAGOR.sverige.findIndex((f) => f[0] === 'Malmö') }; ok(no(s, 'a', { t: 'klar' }) && no(s, 'a', { t: 'klar', lat: 99, lon: 0 }) && no(s, 'a', { t: 'next' }), 'kartnålen: ogiltigt'); G.act(s, 'a', { t: 'klar', lat: 55.6, lon: 13.02 }, c); ok(no(s, 'a', { t: 'pin', lat: 1, lon: 1 }), 'kartnålen: låst'); G.act(s, 'b', { t: 'pin', lat: 59.3, lon: 18 }, c); G.tick(s, c); ok(s.phase === 'show' && s.scores.a === 5000 && s.scores.b > 0 && s.scores.b < 1500 && s.scores.c === 0 && !s.res.c, 'kartnålen: nål utan Gissa räknas när tiden är slut');
+  const room = new Room(newRoom('ABCD', 1), rngOf(1), () => true); const a = room.join('token-token-token-1', 'A', '', 1).id; room.handle(a, { t: 'select', id: 'nalen' }, 1); const bad = (v: any) => { try { room.handle(a, { t: 'opt', k: 'modes', v }, 1); return false; } catch { return true; } }; ok(bad('') && bad('huvud,hej') && bad('huvud,huvud') && !bad('os,sverige'), 'kartnålen: val av lägen'); const fick: string[] = []; for (let n = 0; n < 3; n++) { room.handle(a, { t: 'start' }, 1); for (let i = 0; i < 9; i++) { room.handle(a, { t: 'g', a: { t: 'klar', lat: 1, lon: 1 } }, 1); room.handle(a, { t: 'g', a: { t: 'next' } }, 1); } fick.push(...(room.r.game!.s as any).used); room.handle(a, { t: 'end' }, 1); } ok(new Set(fick).size === 30 && fick.filter((x) => x.startsWith('os')).length === 15, 'kartnålen: inga upprepningar mellan partier, lägena turas om');
 }
 // Tårtkuppen
 {
@@ -222,6 +233,7 @@ function leak(room: Room, id: string) {
   if (id === 'spyfall' && ph !== 'reveal') { ok(V.place === null && V.spy === null && mine(s.spy).place === null, 'spyfall: platsen syns'); for (const p of s.pids) ok(mine(p).spy === null, 'spyfall: spionen avslöjas'); }
   if (id === 'rapp') { if (ph === 'write') ok(V.truth === null && !V.opts.length && !Object.values<string>(s.texts).some((t) => board.includes(t)), 'rappakalja: svar syns för tidigt'); if (ph === 'vote') ok(V.truth === null && !board.includes('"by"') && !board.includes('truth":true'), 'rappakalja: rätt svar avslöjas'); }
   if (id === 'burken' && ph !== 'over') { ok(V.hand === null && V.peek === null && V.drew === null && !('deck' in V), 'burken: hemligheter på TV'); for (const p of s.pids) ok((mine(p).peek === null) === (s.peek?.pid !== p) && (mine(p).drew === null) === (s.drew?.pid !== p), 'burken: fel person ser kortet'); }
+  if (id === 'nalen') { const open = ph !== 'guess'; ok((V.answer !== null) === open && (V.pins !== null) === open && !('at' in V) && !('used' in V), 'kartnålen: svaret syns för tidigt'); if (!open) for (const p of s.pids) { const m = mine(p); ok(m.pins === null && m.res === null && JSON.stringify(m.mine) === JSON.stringify(s.pins[p] ?? null), 'kartnålen: andras nålar syns'); } for (const p of s.pids) ok(s.scores[p] <= s.round * 5000 && Number.isInteger(s.scores[p]), 'kartnålen: orimliga poäng'); ok(new Set(s.used).size === s.used.length, 'kartnålen: samma fråga två gånger'); }
   if (id === 'tarta') { ok(V.hand === null && (V.sol === null) === (ph !== 'over') && V.log.every((e: any) => e.card === null) && !('hands' in V), 'tarta: hemligheter på TV'); for (const p of s.pids) ok(mine(p).log.every((e: any) => e.card === null || e.by === p || e.shown === p) && (ph === 'over' || mine(p).sol === null), 'tarta: fel person ser kortet'); }
   if (id === 'kvarter') ok(V.hand === null && !('deck' in V) && !('hands' in V), 'deal: hand syns på TV');
   if (id === 'klotter' && ph === 'work') ok(V.task === null && V.items === null && !s.chains.some((c: any) => c[0] && board.includes(c[0].v)), 'klotterviskan: ord syns');

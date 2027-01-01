@@ -14,6 +14,9 @@ export interface Ctx {
   human?(pid: string): boolean;
   /** En viss spelares botnivå, för val som inte görs på den egna turen. */
   level?(pid: string): Lv;
+  /** Frågor som rummet redan fått, äldst först, så att de inte kommer tillbaka i nästa parti. */
+  seen?(key: string): string[];
+  mark?(key: string, id: string): void;
 }
 export type Lv = 1 | 2 | 3;
 
@@ -22,6 +25,8 @@ export interface Opt {
   label: string;
   choices: [string | number, string][];
   def: string | number;
+  /** Flera val samtidigt, sparas som id:n med komma emellan. Minst ett måste vara valt. */
+  multi?: boolean;
 }
 
 export interface Result {

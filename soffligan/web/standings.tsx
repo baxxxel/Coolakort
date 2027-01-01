@@ -16,7 +16,7 @@ function rows(id: string, v: any): { low?: boolean; unit: string; of: (p: string
     case 'gin': return { unit: 'p', of: (p) => v.scores[p] };
     case 'poker': return { unit: 'marker', of: (p) => v.stacks[p] };
     case 'blackjack': return { unit: 'marker', of: (p) => v.stacks[p] - v.loans[p], sub: (p) => (v.loans[p] ? `Lånat ${v.loans[p]}` : '') };
-    case 'rapp': case 'bedrag': case 'spyfall': case 'buzz': return { unit: 'p', of: (p) => v.scores[p] };
+    case 'nalen': case 'rapp': case 'bedrag': case 'spyfall': case 'buzz': return { unit: 'p', of: (p) => v.scores[p] };
     case 'flock': return { unit: 'p', of: (p) => v.scores[p], sub: (p) => (v.cow === p ? 'Har den rosa kon' : '') };
     case 'klotter': return { unit: 'klara', of: (p) => +v.done.includes(p) };
     case 'bluff': return { low: true, unit: 'kort', of: (p) => v.counts[p] };

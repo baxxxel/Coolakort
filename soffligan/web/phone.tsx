@@ -1,3 +1,4 @@
+import type { Opt } from '../src/types';
 import '@fontsource/shrikhand/latin-400.css';
 import '@fontsource-variable/familjen-grotesk';
 import './style.css';
@@ -142,7 +143,12 @@ const BotSwitch = ({ room, send }: { room: View; send: (m: any) => void }) => {
   );
 };
 
-const Options = ({ room, send, g, only }: { room: View; send: (m: any) => void; g: (typeof GAMES)[number]; only?: string[] }) => <>{g.options.filter((o) => !only || only.includes(o.id)).map((o) => <div class="opt" key={g.id + o.id}><span>{o.label}</span><div class={o.choices.length > 4 ? 'nums three' : 'seg'}>{o.choices.map(([k, l]) => <button key={k} class={cx(o.choices.length > 4 && 'chipb', room.opts[o.id] === k && 'on')} onClick={() => send({ t: 'opt', k: o.id, v: k })}>{l}</button>)}</div></div>)}</>;
+/** Flera val samtidigt. Det sista valda går inte att ta bort. */
+const Flerval = ({ o, v, set }: { o: Opt; v: string; set: (v: string) => void }) => {
+  const on = v.split(','), ids = o.choices.map((c) => String(c[0])), alla = on.length === ids.length;
+  return <div class="opt"><span>{o.label} ({on.length} av {ids.length})</span><div class="flerval">{o.choices.map(([k, l]) => { const x = on.includes(String(k)); return <button key={k} class={cx(x && 'on')} aria-pressed={x} onClick={() => { const n = ids.filter((i) => (i === k ? !x : on.includes(i))); if (n.length) set(n.join(',')); }}>{l}</button>; })}<button class="alla" onClick={() => set(alla ? String(o.def) : ids.join(','))}>{alla ? 'Återställ' : 'Välj alla'}</button></div></div>;
+};
+const Options = ({ room, send, g, only }: { room: View; send: (m: any) => void; g: (typeof GAMES)[number]; only?: string[] }) => <>{g.options.filter((o) => !only || only.includes(o.id)).map((o) => o.multi ? <Flerval key={g.id + o.id} o={o} v={String(room.opts[o.id])} set={(v) => send({ t: 'opt', k: o.id, v })} /> : <div class="opt" key={g.id + o.id}><span>{o.label}</span><div class={o.choices.length > 4 ? 'nums three' : 'seg'}>{o.choices.map(([k, l]) => <button key={k} class={cx(o.choices.length > 4 && 'chipb', room.opts[o.id] === k && 'on')} onClick={() => send({ t: 'opt', k: o.id, v: k })}>{l}</button>)}</div></div>)}</>;
 
 /** Vem som får välja spel och ändra regler: alla, eller en utvald. */
 const Control = ({ room, send, host }: { room: View; send: (m: any) => void; host: boolean }) => (
