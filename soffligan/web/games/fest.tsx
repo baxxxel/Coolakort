@@ -8,15 +8,15 @@ export function useLeft(ends: number | undefined) {
   const [, t] = useState(0); useEffect(() => { if (!ends) return; const i = setInterval(() => t((x) => x + 1), 250); return () => clearInterval(i); }, [ends]);
   return ends ? Math.max(0, Math.ceil((ends - Date.now() - clock.skew) / 1000)) : 0;
 }
-const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+export const mmss = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 const who = (room: any, ids: string[]) => ids.map((p) => P(room, p).name).join(', ').replace(/, ([^,]*)$/, ' och $1');
 export const Klara = ({ room, pids, done, label = 'klara' }: { room: any; pids: string[]; done: string[]; label?: string }) => <div class="klara">{pids.map((p) => <span key={p} class={cx(done.includes(p) && 'ok')}><Dot p={P(room, p)} size={34} /></span>)}<b>{done.length} av {pids.length} {label}</b></div>;
-const scores = (v: any) => [...v.pids].sort((a: string, b: string) => v.scores[b] - v.scores[a]).map((pid: string) => ({ pid, txt: `${v.scores[pid]} p`, sub: v.gained?.[pid] ? `${v.gained[pid] > 0 ? '+' : '−'}${Math.abs(v.gained[pid])}` : '', hot: v.gained?.[pid] > 0 }));
+export const scores = (v: any) => [...v.pids].sort((a: string, b: string) => v.scores[b] - v.scores[a]).map((pid: string) => ({ pid, txt: `${v.scores[pid]} p`, sub: v.gained?.[pid] ? `${v.gained[pid] > 0 ? '+' : '−'}${Math.abs(v.gained[pid])}` : '', hot: v.gained?.[pid] > 0 }));
 function Skriv({ id, max, placeholder, label = 'Skicka', onSend }: { id: string; max: number; placeholder: string; label?: string; onSend: (t: string) => void }) {
   const [t, setT] = useState(''); useEffect(() => setT(''), [id]);
   return <form class="skriv" onSubmit={(e) => { e.preventDefault(); if (t.trim()) onSend(t); }}><textarea rows={max > 40 ? 3 : 1} maxLength={max} value={t} placeholder={placeholder} aria-label={placeholder} enterkeyhint="send" onInput={(e) => setT((e.target as HTMLTextAreaElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (t.trim()) onSend(t); } }} /><Actions><Btn kind="main" disabled={!t.trim()} onClick={() => onSend(t)}>{label}</Btn></Actions></form>;
 }
-const Valj = ({ room, ids, sel, set }: { room: any; ids: string[]; sel: string | null; set: (p: string) => void }) => <div class="valj">{ids.map((p) => <button key={p} class={cx(sel === p && 'on')} onClick={() => set(p)}><Dot p={P(room, p)} size={34} /><b>{P(room, p).name}</b></button>)}</div>;
+export const Valj = ({ room, ids, sel, set }: { room: any; ids: string[]; sel: string | null; set: (p: string) => void }) => <div class="valj">{ids.map((p) => <button key={p} class={cx(sel === p && 'on')} onClick={() => set(p)}><Dot p={P(room, p)} size={34} /><b>{P(room, p).name}</b></button>)}</div>;
 const ABC = 'ABCDEFGHIJKLMNOP';
 
 // ---------- Rappakalja ----------

@@ -290,7 +290,7 @@ export class Room {
       sel: r.sel, opts: this.options(r.sel), seats: this.seats(),
       bots: r.bots, botLv: r.botLv ?? 2, sound: r.sound ?? { fx: true, music: 'off', vol: 2 }, drink: { on: r.drink.on, level: r.drink.level },
       feed: r.feed, gives: r.gives.filter((x) => pid === null || x.pid === pid),
-      game: g ? { id: g.id, key: g.key, v: byId[g.id].view(g.s, pid), waiting: g.s.over ? [] : byId[g.id].waiting(g.s) } : null,
+      game: g ? { id: g.id, key: g.key, v: byId[g.id].view(g.s, pid), waiting: g.s.over ? [] : byId[g.id].waiting(g.s).filter((p) => p === pid || !byId[g.id].hush?.(g.s)) } : null,
     };
   }
 }

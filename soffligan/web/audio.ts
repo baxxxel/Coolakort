@@ -115,6 +115,8 @@ export function soundFor(id: string, a: any, b: any): string | null {
     case 'buzz': return b.phase !== a.phase ? (b.phase === 'answer' ? 'turn' : b.phase === 'reveal' ? (Object.values<number>(b.gained).some((x) => x > 0) ? 'good' : 'bad') : 'flip') : changed('round') ? 'flip' : changed('locked') ? 'bad' : null;
     case 'bluff': return b.phase === 'reveal' && a.phase !== 'reveal' ? (b.show.bluff ? 'bad' : 'good') : changed('pile', 'counts') ? 'card' : null;
     case 'flip': return b.seven && !a.seven ? 'good' : b.lastCard && changed('lastCard') ? (b.lastCard.bust ? 'bad' : 'card') : changed('rows') ? 'flip' : null;
+    case 'siffran': case 'avoss': case 'tid': return b.phase !== a.phase ? (b.phase === 'reveal' || b.phase === 'show' ? 'good' : 'flip') : b.done.length > a.done.length ? 'chip' : null;
+    case 'maffia': return b.phase !== a.phase ? (b.phase === 'natt' ? 'splash' : b.phase === 'morgon' || b.phase === 'dom' ? (b.fell ? 'bad' : 'good') : 'turn') : null;
     case 'nalen': return b.phase !== a.phase ? (b.phase === 'show' ? 'good' : 'turn') : b.done.length > a.done.length ? 'chip' : null;
     case 'tarta': return b.out.length > a.out.length ? 'bad' : b.phase !== a.phase ? (b.phase === 'seen' ? (b.log[b.log.length - 1].shown ? 'flip' : 'good') : b.phase === 'show' ? 'card' : 'turn') : null;
     case 'burken': return b.phase !== a.phase && b.phase === 'boom' ? 'boom' : b.phase === 'insert' && a.phase !== 'insert' ? 'good' : b.move && b.move.nopes > (a.move?.nopes ?? 0) ? 'bad' : changed('turn') ? 'turn' : changed('counts', 'move') ? 'card' : null;
