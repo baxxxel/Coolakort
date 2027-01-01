@@ -16,7 +16,9 @@ function rows(id: string, v: any): { low?: boolean; unit: string; of: (p: string
     case 'gin': return { unit: 'p', of: (p) => v.scores[p] };
     case 'poker': return { unit: 'marker', of: (p) => v.stacks[p] };
     case 'blackjack': return { unit: 'marker', of: (p) => v.stacks[p] - v.loans[p], sub: (p) => (v.loans[p] ? `Lånat ${v.loans[p]}` : '') };
-    case 'siffran': case 'avoss': case 'nalen': case 'rapp': case 'bedrag': case 'spyfall': case 'buzz': return { unit: 'p', of: (p) => v.scores[p] };
+    case 'aldrig': case 'hast': case 'siffran': case 'avoss': case 'nalen': case 'rapp': case 'bedrag': case 'spyfall': case 'buzz': return { unit: 'p', of: (p) => v.scores[p] };
+    case 'golf': return { low: true, unit: 'slag', of: (p) => v.total[p] + (v.phase === 'play' ? v.balls[p].n : 0) };
+    case 'potatis': return { low: true, unit: 'smällar', of: (p) => v.booms[p] };
     case 'tid': return { unit: 'kort', of: (p) => v.counts[p] };
     case 'maffia': return { unit: '', of: (p) => +!v.dead.includes(p), sub: (p) => (v.dead.includes(p) ? 'Utslagen' : 'Kvar i byn') };
     case 'flock': return { unit: 'p', of: (p) => v.scores[p], sub: (p) => (v.cow === p ? 'Har den rosa kon' : '') };

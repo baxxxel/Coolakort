@@ -64,6 +64,7 @@ function Screen({ code, gone }: { code: string; gone: () => void }) {
   useEffect(() => { const p = prev.current; if (g && p && p.key === g.key) { const n = soundFor(g.id, p.v, g.v); if (n) speaker.fx(n); } prev.current = g; }, [g?.v]);
   const turn = g?.waiting.length === 1 ? g.waiting[0] : '';
   useEffect(() => { if (turn) speaker.fx('turn', 0.6); }, [turn, g?.key]);
+  const het = g?.id === 'potatis' && g.v.phase === 'play'; useEffect(() => { if (!het) return; const i = setInterval(() => speaker.fx('tick'), 620); return () => clearInterval(i); }, [het]);
   if (!room) return <div class="center"><h1 class="logo">Soffligan</h1><Say big>Ansluter</Say></div>;
   const url = `${location.origin}/spela/?k=${code}`;
   if (!g) return <><Lobby room={room} url={url} />{status !== 'open' && <div class="lost">Ansluter igen</div>}<Drinks room={room} /></>;

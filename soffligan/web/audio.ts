@@ -28,6 +28,9 @@ const FX: Record<string, (ac: BaseAudioContext, o: AudioNode, t: number) => void
   flip: (a, o, t) => tone(a, o, t, 620, 0.06, 0.14, 'triangle', 420),
   turn: (a, o, t) => { tone(a, o, t, hz(76), 0.18, 0.2); tone(a, o, t + 0.1, hz(81), 0.26, 0.2); },
   skal: (a, o, t) => [0, 0.09].forEach((d) => [2350, 3170, 4420].forEach((f, i) => tone(a, o, t + d, f * (1 + d), 0.7 - i * 0.15, 0.13 / (i + 1), 'sine'))),
+  tick: (a, o, t) => burst(a, o, t, 0.03, 0.35, 3200, 'bandpass'),
+  putt: (a, o, t) => { burst(a, o, t, 0.03, 0.5, 2600, 'bandpass'); tone(a, o, t, 880, 0.05, 0.2, 'triangle', 420); },
+  galopp: (a, o, t) => { [60, 64, 67, 72, 67, 72].forEach((m, i) => tone(a, o, t + i * 0.13, hz(m), i === 5 ? 0.5 : 0.12, 0.16, 'square')); for (let i = 0; i < 24; i++) [0, 0.09, 0.2].forEach((d) => burst(a, o, t + 1.8 + i * 0.4 + d, 0.05, 0.22 + i * 0.008, 420, 'bandpass')); },
   good: (a, o, t) => [72, 76, 79].forEach((m, i) => tone(a, o, t + i * 0.09, hz(m), 0.3, 0.2)),
   bad: (a, o, t) => [58, 57, 56, 55].forEach((m, i) => tone(a, o, t + i * 0.16, hz(m), i === 3 ? 0.55 : 0.18, 0.18, 'sawtooth')),
   win: (a, o, t) => { [67, 72, 76, 79, 76, 79, 84].forEach((m, i) => { tone(a, o, t + i * 0.12, hz(m), i === 6 ? 0.9 : 0.2, 0.22, 'square'); tone(a, o, t + i * 0.12, hz(m - 12), 0.25, 0.16); }); burst(a, o, t + 0.72, 1.1, 0.25, 5000); },
@@ -115,7 +118,10 @@ export function soundFor(id: string, a: any, b: any): string | null {
     case 'buzz': return b.phase !== a.phase ? (b.phase === 'answer' ? 'turn' : b.phase === 'reveal' ? (Object.values<number>(b.gained).some((x) => x > 0) ? 'good' : 'bad') : 'flip') : changed('round') ? 'flip' : changed('locked') ? 'bad' : null;
     case 'bluff': return b.phase === 'reveal' && a.phase !== 'reveal' ? (b.show.bluff ? 'bad' : 'good') : changed('pile', 'counts') ? 'card' : null;
     case 'flip': return b.seven && !a.seven ? 'good' : b.lastCard && changed('lastCard') ? (b.lastCard.bust ? 'bad' : 'card') : changed('rows') ? 'flip' : null;
-    case 'siffran': case 'avoss': case 'tid': return b.phase !== a.phase ? (b.phase === 'reveal' || b.phase === 'show' ? 'good' : 'flip') : b.done.length > a.done.length ? 'chip' : null;
+    case 'aldrig': case 'siffran': case 'avoss': case 'tid': return b.phase !== a.phase ? (b.phase === 'reveal' || b.phase === 'show' ? 'good' : 'flip') : b.done.length > a.done.length ? 'chip' : null;
+    case 'hast': return b.phase !== a.phase ? (b.phase === 'race' ? 'galopp' : b.phase === 'goal' ? 'win' : 'flip') : b.done.length > a.done.length ? 'chip' : null;
+    case 'potatis': return b.phase !== a.phase ? (b.phase === 'boom' ? 'boom' : 'flip') : null;
+    case 'golf': { const slog = b.pids.filter((p: string) => b.balls[p].shot && b.balls[p].shot.at !== a.balls[p].shot?.at); return b.phase !== a.phase ? (b.phase === 'show' ? 'good' : 'flip') : slog.length ? 'putt' : b.rolling.length < a.rolling.length ? (a.rolling.some((p: string) => !b.rolling.includes(p) && b.balls[p].shot?.blot) ? 'splash' : b.done.length > a.done.length ? 'good' : null) : null; }
     case 'maffia': return b.phase !== a.phase ? (b.phase === 'natt' ? 'splash' : b.phase === 'morgon' || b.phase === 'dom' ? (b.fell ? 'bad' : 'good') : 'turn') : null;
     case 'nalen': return b.phase !== a.phase ? (b.phase === 'show' ? 'good' : 'turn') : b.done.length > a.done.length ? 'chip' : null;
     case 'tarta': return b.out.length > a.out.length ? 'bad' : b.phase !== a.phase ? (b.phase === 'seen' ? (b.log[b.log.length - 1].shown ? 'flip' : 'good') : b.phase === 'show' ? 'card' : 'turn') : null;
