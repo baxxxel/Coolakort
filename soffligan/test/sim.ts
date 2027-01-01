@@ -24,6 +24,7 @@ import { FRAGOR, LAND } from '../src/geo/data';
 import { slag, solve, tarta } from '../src/games/tarta';
 import { burken } from '../src/games/burken';
 import { total } from '../src/games/blackjack';
+import { chauffor } from '../src/games/dryck';
 
 const rngOf = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 let fails = 0, checks = 0;
@@ -311,6 +312,17 @@ for (const g of GAMES) {
   // Inget tak på klunkar
   const b = room.join('token-token-token-b', 'B', '', now).id; act({ t: 'drink', on: true, level: 'normal' });
   for (let i = 0; i < 20; i++) room.ctx(now).drink(b, 2, 'test'); ok(room.player(b)!.sips === 40, 'inget tak');
+}
+// Busschauffören: aldrig samma person vid ratten och på bussen, och alla åker lika många resor
+for (let n = 2; n <= 6; n++) for (let g = 0; g < 60; g++) {
+  let now = 0; const ids = ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, n), c: any = { rng: rngOf(n * 1000 + g), get now() { return now; }, name: (p: string) => p, drink() {}, give() {}, tom() {} };
+  const s: any = chauffor.init(ids, { max: 5, laps: 3 }, c), resor: Record<string, number> = {}; let dubbel = false, lapp = '';
+  for (let i = 0; i < 20000 && !s.over; i++) {
+    if (s.driver === s.rider) dubbel = true;
+    if (`${s.rode}` !== lapp && s.phase === 'gissa') { lapp = `${s.rode}`; resor[s.rider] = (resor[s.rider] ?? 0) + 1; }
+    const w = chauffor.waiting(s); if (w.length) chauffor.act(s, w[0], chauffor.bot(s, w[0], c), c); else { now += 99999; chauffor.tick!(s, c); }
+  }
+  ok(s.over && !dubbel && ids.every((p) => resor[p] === 3), `chauffören: ${n} spelare, ${dubbel ? 'samma person kör och åker' : JSON.stringify(resor)}`);
 }
 console.log(`${checks} kontroller, ${fails} fel`);
 process.exit(fails ? 1 : 0);
