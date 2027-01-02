@@ -25,7 +25,7 @@ export function useLjud(room: View | null, aktiv: boolean) {
   useEffect(() => { if (spann && !['lopp', 'baten', 'tvart'].includes(g!.id)) fx('trumma'); }, [spann]);
   const rid = dryck ? v.rop?.id : 0, hid = dryck ? room?.heja?.n ?? 0 : 0, fid = aktiv && room?.drink.on && room.feed.length ? room.feed[room.feed.length - 1].id : 0, forst = useRef(0);
   useEffect(() => { if (rid) fx('tuta'); }, [rid]); useEffect(() => { if (hid) fx('heja', 0.3); }, [hid]); useEffect(() => { if (forst.current && fid > forst.current) fx('skal'); forst.current = fid; }, [fid]);
-  const potatis = g?.id === 'potatis' && v.phase === 'play', haller = g?.id === 'baten' && v.phase === 'haller', klocka = (g?.id === 'domaren' && v.phase === 'prat') || (g?.id === 'fem' && v.phase === 'tid');
+  const potatis = g?.id === 'potatis' && v.phase === 'play', haller = g?.id === 'baten' && v.phase === 'haller', klocka = (g?.id === 'domaren' && v.phase === 'prat') || ((g?.id === 'fem' || g?.id === 'tal') && v.phase === 'tid');
   useEffect(() => { if (!potatis && !klocka) return; const i = setInterval(() => fx('tick'), klocka ? 1000 : 620); return () => clearInterval(i); }, [potatis, klocka]);
   useEffect(() => { if (!haller) return; fx('hall'); const i = setInterval(() => fx('hall'), 380); return () => clearInterval(i); }, [haller]);
   // Musikleken spelar alltid musik medan man dansar och tystnar tvärt vid stopp, vilken stil rummet än valt.

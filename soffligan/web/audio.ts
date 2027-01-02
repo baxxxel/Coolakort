@@ -136,6 +136,7 @@ export function soundFor(id: string, a: any, b: any): string | null {
     case 'bluff': return b.phase === 'reveal' && a.phase !== 'reveal' ? (b.show.bluff ? 'bad' : 'good') : changed('pile', 'counts') ? 'card' : null;
     case 'flip': return b.seven && !a.seven ? 'good' : b.lastCard && changed('lastCard') ? (b.lastCard.bust ? 'bad' : 'card') : changed('rows') ? 'flip' : null;
     case 'aldrig': case 'siffran': case 'avoss': case 'tid': return b.phase !== a.phase ? (b.phase === 'reveal' || b.phase === 'show' ? 'good' : 'flip') : b.done.length > a.done.length ? 'chip' : null;
+    case 'tal': return b.phase !== a.phase ? (b.phase === 'visa' ? (Object.values<any>(b.svar).some((x) => x.d === 0) ? 'good' : 'bad') : b.phase === 'tid' ? 'flip' : null) : b.done.length > a.done.length ? 'chip' : null;
     case 'straff': return b.phase !== a.phase ? (b.phase === 'snurr' ? 'snurr' : b.phase === 'val' ? 'good' : null) : b.done.length > a.done.length ? 'chip' : null;
     case 'baten': return b.phase !== a.phase ? (b.phase === 'sjunk' ? 'splash' : b.phase === 'lugn' ? 'drop' : null) : null;
     case 'domaren': case 'dela': return b.done.length > a.done.length ? 'chip' : null;

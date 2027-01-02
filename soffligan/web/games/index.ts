@@ -11,6 +11,7 @@ import { BurkenBoard, BurkenPhone } from './burken';
 import { KvarterBoard, KvarterPhone } from './kvarter';
 import { TartaBoard, TartaPhone } from './tarta';
 import { NalenBoard, NalenPhone } from './nalen';
+import { TalBoard, TalPhone } from './tal';
 import { JuliaBoard, JuliaPhone, SjuanBoard, SjuanPhone } from './julia';
 import { FyraBoard, FyraPhone, SkeppBoard, SkeppPhone, VagBoard, VagPhone, VemBoard, VemPhone } from './duel';
 import { FemBoard, FemPhone, GinBoard, GinPhone, SjonBoard, SjonPhone, TrappanBoard, TrappanPhone } from './rummy';
@@ -23,6 +24,7 @@ export const UI: Record<string, { Phone: FunctionComponent<PhoneProps>; Board: F
   chauffor: { Phone: ChauffPhone, Board: ChauffBoard }, lopp: { Phone: LoppPhone, Board: LoppBoard }, buss: { Phone: BussPhone, Board: BussBoard }, ring: { Phone: RingPhone, Board: RingBoard }, given: { Phone: GivenPhone, Board: GivenBoard }, logn: { Phone: LognPhone, Board: LognBoard }, sanning: { Phone: SannPhone, Board: SannBoard },
   straff: { Phone: StraffPhone, Board: StraffBoard }, baten: { Phone: BatenPhone, Board: BatenBoard }, domaren: { Phone: DomarenPhone, Board: DomarenBoard }, roulette: { Phone: RoulettePhone, Board: RouletteBoard }, plankan: { Phone: PlankanPhone, Board: PlankanBoard }, dela: { Phone: DelaPhone, Board: DelaBoard }, fem: { Phone: FemPaPhone, Board: FemPaBoard }, tvart: { Phone: TvartPhone, Board: TvartBoard }, musik: { Phone: MusikPhone, Board: MusikBoard }, piskan: { Phone: PiskanPhone, Board: PiskanBoard }, hogre: { Phone: HogrePhone, Board: HogreBoard },
   aldrig: { Phone: AldrigPhone, Board: AldrigBoard }, potatis: { Phone: PotatisPhone, Board: PotatisBoard }, hast: { Phone: HastPhone, Board: HastBoard }, golf: { Phone: GolfPhone, Board: GolfBoard },
+  tal: { Phone: TalPhone, Board: TalBoard },
   nalen: { Phone: NalenPhone, Board: NalenBoard }, tarta: { Phone: TartaPhone, Board: TartaBoard }, burken: { Phone: BurkenPhone, Board: BurkenBoard }, kvarter: { Phone: KvarterPhone, Board: KvarterBoard },
   vaglangd: { Phone: VagPhone, Board: VagBoard }, plump: { Phone: PlumpPhone, Board: PlumpBoard }, sjuan: { Phone: SjuanPhone, Board: SjuanBoard }, julia: { Phone: JuliaPhone, Board: JuliaBoard }, sista: { Phone: SistaPhone, Board: SistaBoard },
   faser: { Phone: FaserPhone, Board: FaserBoard }, poker: { Phone: PokerPhone, Board: PokerBoard }, blackjack: { Phone: BlackjackPhone, Board: BlackjackBoard },
