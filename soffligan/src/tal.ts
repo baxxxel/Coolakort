@@ -36,13 +36,13 @@ export function losAlla(tal: number[]): { n: Uint8Array; steg: (Steg[] | undefin
 }
 
 export const NIVA: Record<string, { n: string; om: string; tid: number }> = {
-  latt: { n: 'Lätt', om: 'Måltal under 100, två eller tre tal räcker', tid: 45 }, medel: { n: 'Medel', om: 'Måltal upp till 400, tre eller fyra tal', tid: 60 }, svar: { n: 'Svår', om: 'Som på tv: måltal upp till 999, minst fyra tal, och ni väljer själva stora och små', tid: 60 }, geni: { n: 'Geni', om: 'Måltal över 300 som kräver fem eller sex tal', tid: 90 },
+  latt: { n: 'Lätt', om: 'Måltal under 100, två eller tre tal räcker', tid: 45 }, medel: { n: 'Medel', om: 'Måltal upp till 400, tre eller fyra tal', tid: 60 }, svar: { n: 'Svår', om: 'Som på tv: måltal upp till 999, minst fyra tal', tid: 60 }, geni: { n: 'Geni', om: 'Måltal över 300 som kräver fem eller sex tal', tid: 90 },
 };
 const SMA = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10];
 /** Sex tal och ett måltal som passar nivån. Utom på Svår går det alltid att lösa exakt. */
 export function uppgift(niva: string, stora: number, rng: Rng): { tal: number[]; mal: number; bast: Steg[]; exakt: boolean } {
   for (let f = 0; ; f++) {
-    const k = niva === 'latt' ? 0 : niva === 'medel' ? 1 : niva === 'geni' ? pick([1, 2, 2, 3, 4], rng) : stora, tal = [...shuffle([25, 50, 75, 100], rng).slice(0, k), ...shuffle([...SMA], rng).slice(0, 6 - k)], { n, steg } = losAlla(tal);
+    const k = niva === 'latt' ? 0 : stora, tal = [...shuffle([25, 50, 75, 100], rng).slice(0, k), ...shuffle([...SMA], rng).slice(0, 6 - k)], { n, steg } = losAlla(tal);
     const [lo, hi, a, b] = niva === 'latt' ? [12, 99, 2, 3] : niva === 'medel' ? [101, 400, 3, 4] : niva === 'geni' ? [301, 999, 5, 6] : [101, 999, 0, 6];
     const ok = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((m) => (niva === 'svar' ? n[m] === 0 || n[m] >= 4 : n[m] >= a && n[m] <= b)); if (!ok.length && f < 20) continue;
     const mal = ok.length ? pick(ok, rng) : 101; let d = 0; while (!steg[mal - d] && !steg[mal + d]) d++; return { tal, mal, bast: (steg[mal - d] ?? steg[mal + d])!, exakt: d === 0 };
