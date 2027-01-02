@@ -170,7 +170,7 @@ export const faser: Game<S> = {
     const c = h.find((x) => x.id === a.id); must(c, 'Välj ett kort');
     if (a.t === 'hit') {
       must(s.laid[pid], 'Lägg ut din egen fas först');
-      const gr = s.laid[a.pid]?.[a.g]; must(gr);
+      const gr = Number.isInteger(a.g) ? s.laid[a.pid]?.[a.g] : null; must(gr);
       const f = fits(gr, c); must(f, 'Kortet passar inte där');
       s.hands[pid] = h.filter((x) => x !== c);
       if (f === 'lo') { gr.cards.unshift(c); gr.lo!--; } else { gr.cards.push(c); if (f === 'hi') gr.hi!++; }

@@ -70,6 +70,8 @@ export function useRoom(code: string | null, hello: () => any, onErr?: (m: strin
         heard = Date.now(); clearTimeout(check); check = null;
         if (e.data === 'pong') return;
         const m = JSON.parse(e.data);
+        // Har enhetens klocka ställts tillbaka skulle servern annars tro att alla nya tryck är gamla.
+        if (typeof m.ack === 'number') seq.current = Math.max(seq.current, m.ack);
         if (typeof m.ack === 'number' && queue.current.some((x) => x.i <= m.ack)) put(queue.current.filter((x) => x.i > m.ack));
         if (m.t === 'state') {
           if (m.now) clock.skew = m.now - Date.now();

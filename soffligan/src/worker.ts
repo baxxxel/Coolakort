@@ -63,6 +63,7 @@ export class PartyRoom extends DurableObject<Env> {
     if (!this.room || typeof raw !== 'string' || raw.length > 24000) return;
     let m: any;
     try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m !== 'object') return;
     const tag = (ws.deserializeAttachment() ?? {}) as Tag;
     try {
       if (m.t === 'board') ws.serializeAttachment({ board: true });

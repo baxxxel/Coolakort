@@ -144,7 +144,7 @@ export class Room {
         this.settle(now);
         return;
       }
-      case 'select': host(); must(!r.game && byId[m.id]); r.sel = m.id; r.seats = null; return;
+      case 'select': host(); must(!r.game && typeof m.id === 'string' && Object.hasOwn(byId, m.id)); r.sel = m.id; r.seats = null; return;
       case 'opt': {
         host(); const live = r.game && !r.game.s.over ? byId[r.game.id].live?.[m.k] : null;
         must(!r.game || live, 'Den regeln går bara att ändra före start');
@@ -163,7 +163,7 @@ export class Room {
       case 'drink':
         host();
         if (typeof m.on === 'boolean') { if (m.on && !r.drink.on) r.drink.water = now + WATER_EVERY; r.drink.on = m.on; r.drink.auto = undefined; if (!m.on) r.gives = []; }
-        if (m.level in LEVELS) r.drink.level = m.level;
+        if (typeof m.level === 'string' && Object.hasOwn(LEVELS, m.level)) r.drink.level = m.level;
         return;
       case 'sound':
         host(); r.sound ??= { fx: true, music: 'off', vol: 2 };
