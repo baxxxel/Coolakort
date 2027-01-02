@@ -167,9 +167,11 @@ const Control = ({ room, send, host }: { room: View; send: (m: any) => void; hos
   </div>
 );
 
-const CATS: [string, (g: (typeof GAMES)[number]) => boolean][] = [
-  ['Dricklekar', (g) => g.cat === 'dryck' && !!g.akta], ['Partylekar med klunkar', (g) => g.cat === 'dryck' && !g.akta],
-  ['Fest och ord', (g) => g.cat === 'fest'], ['Kortspel', (g) => g.cat === 'kort'], ['Brädspel', (g) => g.cat === 'brade'],
+type Kat = [string, (g: (typeof GAMES)[number]) => boolean];
+/** Spelväljarens två flikar, med rubrikerna i var och en. */
+const FLIKAR: { n: string; om: string; dryck: boolean; kat: Kat[] }[] = [
+  { n: 'Spel', om: 'Fest, kort och bräde', dryck: false, kat: [['Fest och ord', (g) => g.cat === 'fest'], ['Kortspel', (g) => g.cat === 'kort'], ['Brädspel', (g) => g.cat === 'brade']] },
+  { n: 'Dricklekar', om: 'Med klunkar', dryck: true, kat: [['Dricklekar', (g) => g.cat === 'dryck' && !!g.akta], ['Partylekar med klunkar', (g) => g.cat === 'dryck' && !g.akta]] },
 ];
 /** Regler med bilder från TV:n och mobilen. Går att öppna när som helst. */
 const Rules = ({ g, drink, close }: { g: (typeof GAMES)[number]; drink: boolean; close: () => void }) => (
@@ -186,10 +188,12 @@ const Rules = ({ g, drink, close }: { g: (typeof GAMES)[number]; drink: boolean;
 
 function Lobby({ room, send, host, starting }: { room: View; send: (m: any) => void; host: boolean; starting: boolean }) {
   const g = byId[room.sel], here = room.players, me = P(room, room.you!), seats = room.seats, few = seats.length < g.min, [rules, setRules] = useState(false);
+  // Fliken följer det valda spelet tills man själv byter.
+  const [vald, setVald] = useState<boolean | null>(null), flik = FLIKAR.find((f) => f.dryck === (vald ?? g.cat === 'dryck'))!;
   return (
     <>
       <h2 class="title">{host ? 'Välj spel' : g.name}</h2>
-      {host ? <>{CATS.map(([l, med]) => <div key={l}><h3 class="cat">{l}</h3><div class="games">{GAMES.filter(med).map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}{x.like && <span>som {x.like}</span>}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div></div>)}</> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
+      {host ? <><div class="seg" role="group" aria-label="Typ av spel">{FLIKAR.map((f) => <button key={f.n} class={cx(f === flik && 'on')} aria-pressed={f === flik} onClick={() => setVald(f.dryck)}>{f.n}<small>{f.om}</small></button>)}</div>{flik.kat.map(([l, med]) => <div key={l}><h3 class="cat">{l}</h3><div class="games">{GAMES.filter(med).map((x) => <button key={x.id} class={cx('gbtn', x.id === g.id && 'on')} onClick={() => send({ t: 'select', id: x.id })}><b>{x.name}{x.like && <span>som {x.like}</span>}</b><small>{x.min === x.max ? x.min : `${x.min}–${x.max}`}</small></button>)}</div></div>)}</> : <Say>{P(room, room.host!).name} väljer spel och startar.</Say>}
       <Say>{g.blurb}{g.like && ` Påminner om ${g.like}.`}</Say>
       <Btn kind="quiet" onClick={() => setRules(true)}>Regler och bilder</Btn>
       {rules && <Rules g={g} drink={room.drink.on} close={() => setRules(false)} />}
